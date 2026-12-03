@@ -108,11 +108,12 @@ export function pickLanes(kind, credits, rootId) {
     crewList = (credits.crew || []).map((p) => ({ ...p, eps: 1 }));
   }
 
+  // first castPool billed (root excluded) -> by popularity -> top castExpanded. Collapsed view = visibleCast(prefix).
   const top = castList
     .filter((p) => p.id !== rootId)
-    .slice(0, 12)
+    .slice(0, RULES.castPool)
     .sort((a, b) => (b.popularity || 0) - (a.popularity || 0))
-    .slice(0, RULES.castShown);
+    .slice(0, RULES.castExpanded);
 
   const pick = (jobs, n) => {
     const seen = new Set();
@@ -141,6 +142,11 @@ export function pickLanes(kind, credits, rootId) {
     },
     everyone,
   };
+}
+
+/* The co-stars a column shows: always a prefix of lanes.cast, so expanding never reorders anyone. */
+export function visibleCast(cast, expanded) {
+  return (cast || []).slice(0, expanded ? RULES.castExpanded : RULES.castCollapsed);
 }
 
 export function seasonsFromCredit(res, firstAirDate) {

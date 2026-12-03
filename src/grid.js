@@ -1,5 +1,6 @@
 import { img } from './tmdb.js';
-import { projectsWith, closestCollaborators, projectCount, lifeSpan } from './model.js';
+import { projectsWith, closestCollaborators, projectCount, lifeSpan, visibleCast } from './model.js';
+import { RULES } from './config.js';
 
 const TINTS = [
   'rgba(143,136,234,.30)',
@@ -115,7 +116,7 @@ export function hero(profile) {
 
 export function draw(ui, profile, opts) {
   const { sc, wr, ov, ovi, vp, card, st, strip, key } = ui;
-  const { show, onToggle, onOpen, hint } = opts;
+  const { show, onToggle, castExpanded, onToggleCast, onOpen, hint } = opts;
 
   /* ---- key: toggle chips with live counts, directly above the minimap ---- */
   key.replaceChildren();
@@ -234,7 +235,7 @@ export function draw(ui, profile, opts) {
   );
 
   const lanes = [
-    ['cast', isActor ? 'Co-starring' : 'Starring', false],
+    ['cast', isActor ? 'Co-stars' : 'Starring', false],
     ['dir', 'Directed by', false],
     ['wri', 'Written by', false],
     ['dp', 'Camera', true],
@@ -242,13 +243,23 @@ export function draw(ui, profile, opts) {
   ];
   lanes.forEach(([key, label, square]) => {
     if (!cols.some((c) => !c.gap && c.first && c.w.lanes[key].length)) return;
+    let labelNode = null;
+    if (key === 'cast' && cols.some((c) => !c.gap && c.first && c.w.lanes.cast.length > RULES.castCollapsed)) {
+      labelNode = el('div', 'lbw');
+      const more = el('button', 'more', castExpanded ? 'Show fewer' : 'Show more');
+      more.type = 'button';
+      more.setAttribute('aria-expanded', String(!!castExpanded));
+      more.onclick = onToggleCast;
+      labelNode.append(el('div', null, label), more);
+    }
     row(
       label,
       (cell, c) => {
         if (!c.first) return;
-        c.w.lanes[key].forEach((p) => cell.appendChild(person(p, c.w.id, square)));
+        const list = key === 'cast' ? visibleCast(c.w.lanes.cast, castExpanded) : c.w.lanes[key];
+        list.forEach((p) => cell.appendChild(person(p, c.w.id, square)));
       },
-      null,
+      labelNode,
       true
     );
   });

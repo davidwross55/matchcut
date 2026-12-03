@@ -11,6 +11,8 @@ export const RULES = {
   minEpisodesTv: 3,
   maxWorks: 100,
   maxMinor: 40, // most-voted films below minVotesFilm, fetched up front for the Minor key chip
-  castShown: 3,
+  castPool: 30, // first N billed cast (root excluded) considered for the Co-stars lane
+  castExpanded: 15, // lane keeps the top N of the pool by TMDB popularity...
+  castCollapsed: 5, // ...and the collapsed view shows the first N of that same list (a prefix, so nobody reorders)
   concurrency: 6,
 };

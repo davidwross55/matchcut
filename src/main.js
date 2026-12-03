@@ -7,7 +7,7 @@ import { draw, hero } from './grid.js';
 const app = document.getElementById('app');
 const HINT = 'Hover a face to see their other films with ' + 'this person · click to open their page';
 /* show: which work types are visible (key chips). TV and Minor start off. Crew lanes are always on. */
-const state = { trail: [], show: { film: true, tv: false, minor: false }, token: 0 };
+const state = { trail: [], show: { film: true, tv: false, minor: false }, castExpanded: false, token: 0 };
 
 const el = (tag, cls, txt) => {
   const e = document.createElement(tag);
@@ -220,6 +220,11 @@ async function profilePage(id) {
   function render() {
     draw({ sc, wr, ov, ovi, vp, card, st, strip, key }, profile, {
       show: state.show,
+      castExpanded: state.castExpanded,
+      onToggleCast: () => {
+        state.castExpanded = !state.castExpanded;
+        render();
+      },
       hint: HINT,
       onToggle: (t) => {
         state.show[t] = !state.show[t];
