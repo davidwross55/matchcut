@@ -57,9 +57,6 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .crumbs { padding: 10px 20px 0; color: var(--mut); font-size: 13px; display: flex; gap: 6px; flex-wrap: wrap; }
 .crumbs .cur { color: var(--fg); }
 .crumbs a:hover { color: var(--fg); }
-.chip { margin: 8px 20px 0; padding: 8px 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; font-size: 13px; color: var(--mut); line-height: 1.6; }
-.chip .bl { color: var(--fg); border-bottom: 1px dotted var(--mut); cursor: default; }
-.chip .bl:hover { color: #fff; border-color: #fff; }
 
 .main { flex: 1; padding: 12px 20px 8px; min-width: 0; }
 .bar2 { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 12px; color: var(--mut); }
@@ -108,7 +105,6 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .hd.tvc { border-top-color: var(--tv); }
 .po { width: 62px; height: 92px; border-radius: 4px; overflow: hidden; display: grid; place-items: center; font-size: 13px; color: #fff; background: #222; }
 .po img { width: 100%; height: 100%; object-fit: cover; }
-.po.shared { outline: 2px solid #fff; outline-offset: 2px; }
 .tt { font-weight: 600; margin-top: 4px; }
 .rl { color: var(--mut); font-size: 12px; font-style: italic; }
 
@@ -123,8 +119,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .av.r2, .av.r3, .av.r4 { box-shadow: 0 0 0 var(--ring-w) var(--ring-collab); }
 /* count badge, bottom-right */
 .pip { position: absolute; z-index: 1; right: -6px; bottom: -6px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: var(--ring-collab); color: var(--bg); box-shadow: 0 0 0 2px var(--bg); font-size: 10px; font-weight: 700; line-height: 16px; text-align: center; font-variant-numeric: tabular-nums; }
-/* hover/bridge outlines sit outside the collaborator ring */
-.pp.bg .av { outline: 2px dotted var(--ring-hover); outline-offset: calc(var(--ring-w) + 2px); }
+/* the hover outline sits outside the collaborator ring */
 .pp.dim, .hd.dim { opacity: .22; }
 .pp.ring .av { outline: 2px solid var(--ring-hover); outline-offset: calc(var(--ring-w) + 2px); }
 .pp:hover .nmx { text-decoration: underline; }

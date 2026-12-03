@@ -48,7 +48,3 @@ function logStudioGaps(prof) {
   console.info('[studios] ' + prof.name + ': ' + empty.length + ' of ' + films.length + ' films have no notable producer');
   if (empty.length) console.table(empty.map((w) => ({ film: w.title, companies: (w.companies || []).map((c) => c.id + ' ' + c.name).join(', ') })));
 }
-
-export function cachedProfile(id) {
-  return profiles.get(String(id)) || null;
-}

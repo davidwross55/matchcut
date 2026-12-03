@@ -1,6 +1,6 @@
 # Match Cut
 
-Follow a career film by film: a contact-sheet timeline of one person's work, with co-stars, directors and writers (crew behind a toggle). Hover a face for their other films with this person; click to open their page and keep a breadcrumb trail (shared films are ringed, bridge people are dotted).
+Follow a career film by film: a contact-sheet timeline of one person's work, with co-stars, directors and writers (crew behind a toggle). Hover a face for their other films with this person; click to open their page and keep a breadcrumb trail.
 
 ## Run it
 ```

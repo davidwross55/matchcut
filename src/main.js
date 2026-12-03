@@ -1,6 +1,6 @@
 import './styles.css';
 import { APP_NAME, DEMO } from './config.js';
-import { search, getProfile, cachedProfile } from './data.js';
+import { search, getProfile } from './data.js';
 import { img } from './tmdb.js';
 import { draw } from './grid.js';
 
@@ -161,10 +161,8 @@ async function profilePage(id) {
   app.append(head);
 
   const crumbs = el('nav', 'crumbs');
-  const chip = el('div', 'chip');
-  chip.hidden = true;
   const main = el('main', 'main');
-  app.append(crumbs, chip, main, footer());
+  app.append(crumbs, main, footer());
 
   const load = el('div', 'load');
   const lt = el('div', 'lt', 'Loading…');
@@ -232,14 +230,10 @@ async function profilePage(id) {
   strip.setAttribute('aria-label', 'Closest collaborators');
   main.append(strip, bar2, ov, wr, st);
 
-  const prevEntry = state.trail[state.trail.length - 2];
-  const prev = prevEntry ? cachedProfile(prevEntry.id) : null;
-
   function render() {
-    const r = draw({ sc, wr, ov, ovi, vp, card, st, chip, strip }, profile, {
+    const r = draw({ sc, wr, ov, ovi, vp, card, st, strip }, profile, {
       tv: state.tv,
       crew: state.crew,
-      prev,
       hint: HINT,
       onOpen: (pid) => go(pid),
     });

@@ -64,15 +64,14 @@ function avatar(name, photo, square, size) {
 }
 
 export function draw(ui, profile, opts) {
-  const { sc, wr, ov, ovi, vp, card, st, chip, strip } = ui;
-  const { tv, crew, prev, onOpen, hint } = opts;
+  const { sc, wr, ov, ovi, vp, card, st, strip } = ui;
+  const { tv, crew, onOpen, hint } = opts;
 
   const works = profile.works.filter((w) => tv || w.kind !== 'tv');
   const vis = new Set(works.map((w) => w.id));
   const titleOf = new Map(profile.works.map((w) => [w.id, w.title]));
   const yearOf = new Map(profile.works.map((w) => [w.id, Math.floor(w.d)]));
   const keyOf = new Map();
-  const laneOf = new Map();
   const isActor = profile.dept === 'Acting' || !profile.dept;
 
   const projCache = new Map();
@@ -84,69 +83,8 @@ export function draw(ui, profile, opts) {
   const appsOf = (pid) => (profile.byPerson.get(pid) || []).filter((x) => vis.has(x.wid));
 
   works.forEach((w) => {
-    Object.entries(w.lanes).forEach(([lane, list]) => {
-      list.forEach((p) => {
-        keyOf.set(String(p.id), p.id);
-        const s = laneOf.get(p.id) || new Set();
-        s.add(lane);
-        laneOf.set(p.id, s);
-      });
-    });
+    Object.values(w.lanes).forEach((list) => list.forEach((p) => keyOf.set(String(p.id), p.id)));
   });
-
-  const bridge = new Map();
-  const shared = new Set();
-  const sharedTitles = [];
-  if (prev) {
-    const prevTitles = new Map(prev.works.map((w) => [w.id, w.title]));
-    profile.works.forEach((w) => {
-      if (prevTitles.has(w.id)) {
-        shared.add(w.id);
-        sharedTitles.push(w.title);
-      }
-    });
-    const seen = new Set();
-    works.forEach((w) =>
-      Object.values(w.lanes)
-        .flat()
-        .forEach((p) => {
-          if (seen.has(p.id) || String(p.id) === String(prev.id) || String(p.id) === String(profile.id)) return;
-          seen.add(p.id);
-          const pa = prev.byPerson.get(p.id);
-          const pb = profile.byPerson.get(p.id);
-          if (!pa || !pb) return;
-          const common = pb.some((x) => shared.has(x.wid) && pa.some((y) => y.wid === x.wid));
-          if (common) return;
-          bridge.set(p.id, {
-            name: p.name,
-            curT: [...new Set(pb.map((x) => titleOf.get(x.wid)))],
-            prevT: [...new Set(pa.map((x) => prevTitles.get(x.wid)))],
-          });
-        })
-    );
-  }
-
-  chip.replaceChildren();
-  if (prev) {
-    chip.hidden = false;
-    chip.append('Shared with ' + prev.name + ': ' + (sharedTitles.join(', ') || 'none'));
-    const list = [...bridge.entries()]
-      .sort((a, b) => b[1].curT.length + b[1].prevT.length - (a[1].curT.length + a[1].prevT.length))
-      .slice(0, 8);
-    if (list.length) {
-      chip.append('  ·  Other bridges: ');
-      list.forEach(([pid, b], i) => {
-        const s = el('span', 'bl');
-        const lanes = laneOf.get(pid);
-        const crewOnly = lanes && [...lanes].every((l) => l === 'dp' || l === 'mu');
-        s.textContent = b.name + ' (' + b.curT.slice(0, 2).join(', ') + ' · ' + b.prevT.slice(0, 2).join(', ') + ')' + (crewOnly && !crew ? ' [turn on Crew]' : '');
-        s.onmouseenter = () => hiPerson(pid, null);
-        s.onmouseleave = clear;
-        chip.append(s);
-        if (i < list.length - 1) chip.append(', ');
-      });
-    }
-  } else chip.hidden = true;
 
   const items = [];
   works.forEach((w) => {
@@ -169,7 +107,7 @@ export function draw(ui, profile, opts) {
   grid.style.gridTemplateColumns = LAB_W + 'px ' + widths.map((w) => w + 'px').join(' ');
 
   function person(p, wid, square) {
-    const n = el('div', 'pp' + (bridge.has(p.id) ? ' bg' : ''));
+    const n = el('div', 'pp');
     n.dataset.pid = String(p.id);
     n.dataset.wid = wid;
     const a = avatar(p.name, p.photo, square);
@@ -228,7 +166,6 @@ export function draw(ui, profile, opts) {
         po = el('div', 'po', ini3(c.w.title));
         po.style.background = TINTS[hash(c.w.title) % 5];
       }
-      if (shared.has(id)) po.classList.add('shared');
       cell.appendChild(po);
       cell.appendChild(el('div', 'tt', c.w.title));
       if (c.sub) cell.appendChild(el('div', 'rl', c.sub));
