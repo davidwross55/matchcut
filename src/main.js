@@ -2,7 +2,7 @@ import './styles.css';
 import { APP_NAME, DEMO } from './config.js';
 import { search, getProfile } from './data.js';
 import { img } from './tmdb.js';
-import { draw } from './grid.js';
+import { draw, hero } from './grid.js';
 
 const app = document.getElementById('app');
 const HINT = 'Hover a face to see their other films with ' + 'this person · click to open their page';
@@ -213,7 +213,9 @@ async function profilePage(id) {
   const strip = el('section', 'cc-wrap');
   strip.hidden = true;
   strip.setAttribute('aria-label', 'Closest collaborators');
-  main.append(strip, key, ov, wr, st);
+  const top = el('div', 'top');
+  top.append(hero(profile), strip);
+  main.append(top, key, ov, wr, st);
 
   function render() {
     draw({ sc, wr, ov, ovi, vp, card, st, strip, key }, profile, {

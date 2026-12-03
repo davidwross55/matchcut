@@ -1,5 +1,5 @@
 import { img } from './tmdb.js';
-import { projectsWith, closestCollaborators } from './model.js';
+import { projectsWith, closestCollaborators, projectCount, lifeSpan } from './model.js';
 
 const TINTS = [
   'rgba(143,136,234,.30)',
@@ -70,6 +70,48 @@ const TYPES = [
   ['tv', 'TV'],
   ['minor', 'Minor'],
 ];
+
+/*
+ * Profile hero: large portrait (TMDB h632, initials on a tint as fallback), name, and at most four facts.
+ * Independent of the key toggles: counts every loaded work. A fact with no data is simply not rendered.
+ */
+export function hero(profile) {
+  const h = el('section', 'hero');
+  const ph = el('div', 'hero-ph');
+  const fallback = () => {
+    ph.textContent = ini(profile.name);
+    ph.style.background = TINTS[hash(profile.name) % 5];
+  };
+  const url = photoUrl(profile.photo, 'h632');
+  if (url) {
+    const i = document.createElement('img');
+    i.src = url;
+    i.alt = profile.name;
+    i.onerror = () => {
+      i.remove();
+      fallback();
+    };
+    ph.appendChild(i);
+  } else fallback();
+
+  const dl = el('dl', 'hero-stats');
+  const fact = (label, value) => {
+    if (value === null || value === undefined || value === '') return;
+    dl.append(el('dt', null, label), el('dd', null, String(value)));
+  };
+  const life = lifeSpan(profile.birthday, profile.deathday);
+  if (life) fact(life.label, life.value);
+  fact('Projects', projectCount(profile.works) || null);
+  const years = profile.works.map((w) => Math.floor(w.d)).filter(Number.isFinite);
+  fact('Active since', years.length ? Math.min(...years) : null);
+  fact('Primary role', profile.dept);
+
+  const info = el('div', 'hero-info');
+  info.append(el('h1', 'hero-name', profile.name));
+  if (dl.childElementCount) info.append(dl);
+  h.append(ph, info);
+  return h;
+}
 
 export function draw(ui, profile, opts) {
   const { sc, wr, ov, ovi, vp, card, st, strip, key } = ui;

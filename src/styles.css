@@ -67,8 +67,20 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .ks.tv { background: var(--tv); }
 .ks.minor { background: var(--minor); }
 
+/* top bar: hero on the left, closest collaborators to its right; stacked on narrow screens */
+.top { display: flex; gap: 16px; align-items: flex-start; margin-bottom: 12px; }
+@media (max-width: 900px) { .top { flex-direction: column; align-items: stretch; } }
+.hero { flex: none; display: flex; gap: 16px; align-items: flex-start; }
+.hero-ph { width: 150px; aspect-ratio: 3 / 4; flex: none; border-radius: 10px; overflow: hidden; display: grid; place-items: center; background: #2a2a33; color: #fff; font-size: 44px; font-weight: 600; letter-spacing: .02em; }
+.hero-ph img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.hero-info { min-width: 150px; max-width: 220px; }
+.hero-name { margin: 2px 0 12px; font-size: 22px; line-height: 1.15; font-weight: 600; }
+.hero-stats { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 5px 14px; font-size: 13px; }
+.hero-stats dt { color: var(--mut); }
+.hero-stats dd { margin: 0; font-variant-numeric: tabular-nums; }
+
 /* closest collaborators strip. Hover changes only colours (border is always 1px) so nothing shifts. */
-.cc-wrap { margin-bottom: 10px; padding: 10px 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
+.cc-wrap { flex: 1; min-width: 0; align-self: flex-start; padding: 10px 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
 .cc-title { font-size: 11px; text-transform: uppercase; letter-spacing: .1em; color: var(--mut); margin-bottom: 6px; }
 .cc-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 300px)); grid-template-rows: repeat(2, 44px); grid-auto-flow: column; gap: 4px 24px; }
 .cc { min-width: 0; display: flex; align-items: center; gap: 8px; padding: 3px 8px 3px 3px; background: none; border: 1px solid transparent; border-radius: 8px; text-align: left; }

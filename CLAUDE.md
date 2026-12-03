@@ -60,7 +60,14 @@ Without `VITE_TMDB_TOKEN` in `.env`, the app runs in **demo mode** using hand-en
 - **Repeat collaborators** (2+ shared projects) get a purple ring whose stroke grows with the count (`--ring-2`, `--ring-3`, `--ring-4` in `:root`: 2px, 3.5px and 5px for 4+). A count badge sits bottom-right. The hover outline is white and sits outside the ring (`outline-offset` follows `--ring-w`), so they never look like a collaborator ring.
 - Missing images fall back to initials on a tint chosen by a deterministic hash of the name.
 - **Breadcrumb trail** records the path of people you've opened. The "Shared with / Other bridges" chip, the bridge-person dotted outline and the shared-film poster outline were removed (round 3). Don't reintroduce them without asking.
-- **Closest collaborators strip** sits above the minimap. It is a fixed 3×2 grid:
+- **Profile hero** sits at the left of the top bar, with the strip to its right; they stack below 900px. Built by `hero()` in `grid.js`, rendered once per profile.
+  - It shows a portrait (rounded rectangle, 3:4, 150px wide, TMDB `h632`, initials on a tint as fallback), the name and at most four facts:
+    - Age, or "Lived 1951–2023 (72)" if a deathday exists (`lifeSpan`).
+    - Projects: `projectCount` over **all** loaded works, including TV and minor, ignoring the key.
+    - Active since: the first credit year.
+    - Primary role: TMDB `known_for_department`.
+  - No biography. A fact with no data is not rendered: no "Unknown" placeholders.
+- **Closest collaborators strip** sits in the top bar, to the right of the hero. It is a fixed 3×2 grid:
   - Column 1 holds the director (top) and the cinematographer (below). Columns 2 and 3 hold four co-stars, two per column (labelled "Starring" for non-actor roots). There is no music slot.
   - Each entry shows its role in the meta line ("Director · 3 projects · 2008–2012").
   - A person qualifies with 2+ distinct projects in that role. Ranking is by project count, then by span of years.

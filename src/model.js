@@ -165,6 +165,30 @@ export function projectKey(work) {
   return work.collection ? 'c' + work.collection.id : work.id;
 }
 
+/* Distinct projects across the given works (a franchise counts once). The hero passes ALL works, ignoring the key. */
+export function projectCount(works) {
+  return new Set((works || []).map(projectKey)).size;
+}
+
+/*
+ * Hero age line from TMDB 'YYYY-MM-DD' dates. Living: { label: 'Age', value: '52' }.
+ * Deceased: { label: 'Lived', value: '1951–2023 (72)' }. No (or malformed) birthday: null, so the line is omitted.
+ */
+export function lifeSpan(birthday, deathday, today = new Date()) {
+  const parse = (s) => {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || '');
+    return m ? [+m[1], +m[2], +m[3]] : null;
+  };
+  const b = parse(birthday);
+  if (!b) return null;
+  const d = parse(deathday);
+  const end = d || [today.getFullYear(), today.getMonth() + 1, today.getDate()];
+  let age = end[0] - b[0];
+  if (end[1] < b[1] || (end[1] === b[1] && end[2] < b[2])) age -= 1;
+  if (age < 0) return null;
+  return d ? { label: 'Lived', value: b[0] + '–' + d[0] + ' (' + age + ')' } : { label: 'Age', value: String(age) };
+}
+
 export const collectionLabel = (name) => String(name || '').replace(/\s+Collection$/i, '');
 
 export function indexProfile(profile) {
@@ -307,6 +331,8 @@ export async function buildProfile({ person, combined, fetchers, onProgress }) {
     name: person.name,
     dept,
     photo: person.profile_path || null,
+    birthday: person.birthday || null,
+    deathday: person.deathday || null,
     works,
   });
 }
