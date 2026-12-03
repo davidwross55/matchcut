@@ -207,10 +207,8 @@ export function draw(ui, profile, opts) {
     cell.appendChild(bar);
   });
 
-  const rootNode = el('div', 'rootn');
-  rootNode.append(avatar(profile.name, profile.photo, false, 44), el('div', 'rootname', profile.name));
   row(
-    '',
+    'Project',
     (cell, c) => {
       const id = c.w.id;
       cell.classList.add('hd', typeOf(c.w) + 'c');
@@ -232,8 +230,7 @@ export function draw(ui, profile, opts) {
       cell.appendChild(el('div', 'tt', c.w.title));
       if (c.sub) cell.appendChild(el('div', 'rl', c.sub));
       if (c.w.role && c.first) cell.appendChild(el('div', 'rl', c.w.role));
-    },
-    rootNode
+    }
   );
 
   const lanes = [
