@@ -40,7 +40,7 @@ Without `VITE_TMDB_TOKEN` in `.env`, the app runs in **demo mode** using hand-en
   - Caps: `maxWorks` regular works and `maxMinor` minor films, the most-voted of each. The two caps are separate, so minor films never crowd out real ones.
 - Work IDs are prefixed (`m123` film, `t123` TV) because TMDB movie and TV IDs collide.
 - **Lanes per work:**
-  - `cast`: the first `castPool` (30) billed cast, root excluded, sorted by TMDB popularity, top `castExpanded` (15) kept. The grid shows `visibleCast(cast, expanded)`, the first `castCollapsed` (5) when collapsed. It's a prefix of the same list, so expanding never reorders anyone.
+  - `cast`: the first `castPool` (30) billed cast, root excluded, sorted by TMDB popularity, top `castExpanded` (15) kept. The grid shows `visibleCast(cast, expanded)`, the first `castCollapsed` (3) when collapsed. It's a prefix of the same list, so expanding never reorders anyone.
   - `dir`: up to 2.
   - `wri`: up to 3.
   - `dp` and `mu`: 1 each.
@@ -59,7 +59,7 @@ Without `VITE_TMDB_TOKEN` in `.env`, the app runs in **demo mode** using hand-en
   - Each chip toggles that type's visibility. `typeOf(work)` in `grid.js` returns `film`, `tv` or `minor`, and minor columns and minimap blocks are drawn gray.
   - There are no header toggles, and no separate "N hidden" note: the counts live in the chips.
   - With every type off, the grid shows a "Nothing to show" status.
-- The cast lane is labelled "Co-stars" ("Starring" for non-actor roots). Under the label, a "Show more" / "Show fewer" text button (`aria-expanded`) toggles every column between 5 and 15. The state is `state.castExpanded` and persists across profile navigation. The button appears only when some column has more than 5 co-stars.
+- The cast lane is labelled "Co-stars" ("Starring" for non-actor roots). Under the label, a "Show more" / "Show fewer" text button (`aria-expanded`) toggles every column between 3 and 15. The state is `state.castExpanded` and persists across profile navigation. The button appears only when some column has more than 3 co-stars. (Collapsed was 5 for one round; 5 felt overwhelming, so it went back to 3.)
 - Crew lanes (Camera, Music) are **always on** and drawn as square avatars. People avatars are round.
 - **Repeat collaborators** (2+ shared projects) get a purple ring whose stroke grows with the count (`--ring-2`, `--ring-3`, `--ring-4` in `:root`: 2px, 3.5px and 5px for 4+). A count badge sits bottom-right. The hover outline is white and sits outside the ring (`outline-offset` follows `--ring-w`), so they never look like a collaborator ring.
 - Missing images fall back to initials on a tint chosen by a deterministic hash of the name.
