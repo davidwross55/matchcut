@@ -169,3 +169,69 @@ import { lifeSpan, projectCount } from '../src/model.js';
   assert.equal(projectCount([]), 0);
 }
 console.log('hero tests passed');
+
+/* ---------- strip slots depend on the root ---------- */
+import { sideRoles, pickLanes, visibleCast } from '../src/model.js';
+{
+  const W = (id, d, ppl) => ({ id, kind: 'film', title: id, d, collection: null, companies: [], ppl, lanes: { cast: [], dir: [], wri: [], dp: [], mu: [] } });
+  const crew = (id, name, job) => [id, name, null, job, 2];
+  const D = crew(20, 'Dir', 'Director');
+  const P = crew(21, 'Dop', 'Director of Photography');
+  const C = crew(22, 'Comp', 'Original Music Composer');
+  const E = crew(23, 'Ed', 'Editor');
+  const A = [30, 'Ava', null, 'as X', 1];
+  const B = [31, 'Bo', null, 'as Y', 2];
+  // everyone shares 2 projects with the root (m1, m2); m3 adds a third for nobody
+  const base = [W('m1', 2001, [D, P, C, E, A, B]), W('m2', 2005, [D, P, C, E, A, B]), W('m3', 2009, [])];
+  const slotsFor = (dept, works = base) => {
+    const prof = indexProfile({ id: 100, name: 'Root', dept, photo: null, works });
+    return closestCollaborators(prof, new Set(works.map((w) => w.id))).map((p) => (p ? p.label + ':' + p.name : null));
+  };
+
+  assert.deepEqual(sideRoles('Acting'), ['dir', 'dp']);
+  assert.deepEqual(sideRoles('Directing'), ['dp', 'mu']);
+  assert.deepEqual(sideRoles('Camera'), ['dir', 'ed']);
+  assert.deepEqual(sideRoles('Writing'), ['dir', 'dp'], 'any other root uses the actor layout');
+  assert.deepEqual(sideRoles(undefined), ['dir', 'dp']);
+
+  assert.deepEqual(slotsFor('Acting'), ['Director:Dir', 'Cinematographer:Dop', 'Actress:Ava', 'Actor:Bo', null, null], 'actor root: director over cinematographer; unfilled cast slots stay null');
+  assert.deepEqual(slotsFor('Directing'), ['Cinematographer:Dop', 'Composer:Comp', 'Actress:Ava', 'Actor:Bo', null, null], 'director root: cinematographer over composer');
+  assert.deepEqual(slotsFor('Camera'), ['Director:Dir', 'Editor:Ed', 'Actress:Ava', 'Actor:Bo', null, null], 'cinematographer root: director over editor');
+  assert.deepEqual(slotsFor('Writing'), slotsFor('Acting'));
+
+  // missing qualifiers: drop someone to a single shared project and the next slot moves up
+  const without = (row) => [W('m1', 2001, [D, P, C, E, A, B]), W('m2', 2005, [D, P, C, E, A, B].filter((x) => x !== row)), W('m3', 2009, [])];
+  assert.deepEqual(slotsFor('Acting', without(D)).slice(0, 2), ['Cinematographer:Dop', null], 'actor root, no director: cinematographer moves up');
+  assert.deepEqual(slotsFor('Directing', without(P)).slice(0, 2), ['Composer:Comp', null], 'director root, no cinematographer: composer moves up');
+  assert.deepEqual(slotsFor('Camera', without(D)).slice(0, 2), ['Editor:Ed', null], 'cinematographer root, no director: editor moves up');
+  assert.deepEqual(slotsFor('Camera', without(E)).slice(0, 2), ['Director:Dir', null], 'cinematographer root, no editor: bottom slot empty');
+  const nobody = [W('m1', 2001, [D, P, C, E, A, B]), W('m2', 2005, [])];
+  assert.deepEqual(slotsFor('Acting', nobody), [null, null, null, null, null, null], 'nobody qualifies: six empty slots');
+  assert.ok(!slotsFor('Acting').some((s) => s && s.startsWith('Editor')), 'editors only appear for a cinematographer root');
+}
+
+/* ---------- co-stars: collapsed is always a prefix of expanded ---------- */
+{
+  const { RULES } = await import('../src/config.js');
+  let seed = 7;
+  const rand = () => ((seed = (seed * 1103515245 + 12345) % 2 ** 31) / 2 ** 31);
+  for (const size of [0, 3, 5, 6, 14, 15, 16, 29, 30, 45]) {
+    for (let trial = 0; trial < 5; trial++) {
+      const cast = Array.from({ length: size }, (_, i) => ({ id: i + 1, name: 'P' + (i + 1), character: 'C', popularity: Math.round(rand() * 50) }));
+      if (size) cast.splice(Math.floor(rand() * size), 0, { id: 999, name: 'Root', character: 'Me', popularity: 100 });
+      const { lanes } = pickLanes('movie', { cast, crew: [] }, 999);
+      const expanded = visibleCast(lanes.cast, true);
+      const collapsed = visibleCast(lanes.cast, false);
+      const ids = (l) => l.map((p) => p.id);
+      assert.deepEqual(ids(collapsed), ids(expanded).slice(0, collapsed.length), `collapsed is a prefix of expanded (size ${size})`);
+      assert.equal(collapsed.length, Math.min(RULES.castCollapsed, size));
+      assert.equal(expanded.length, Math.min(RULES.castExpanded, size));
+      assert.ok(!ids(lanes.cast).includes(999), 'root never listed');
+      const pool = new Set(cast.filter((p) => p.id !== 999).slice(0, RULES.castPool).map((p) => p.id));
+      assert.ok(lanes.cast.every((p) => pool.has(p.id)), 'only the first castPool billed are considered');
+      const pops = lanes.cast.map((p) => cast.find((c) => c.id === p.id).popularity);
+      assert.deepEqual(pops, [...pops].sort((a, b) => b - a), 'ordered by popularity');
+    }
+  }
+}
+console.log('slot and co-star tests passed');

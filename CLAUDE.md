@@ -51,7 +51,7 @@ Without `VITE_TMDB_TOKEN` in `.env`, the app runs in **demo mode** using hand-en
 - Fetching runs in a bounded pool (`RULES.concurrency`). **A failed work is skipped silently** so one bad request doesn't sink the page.
 
 ### Timeline UI (`grid.js`)
-- The sticky label column (96px, `LAB_W`) holds only text labels. The films row is labelled "Project", styled like the lane labels; the root avatar now lives in the hero. Labels at 11px uppercase: "Produced by" 92px and "Co-starring" 89px already wrap at 96px, and "Cinematography" would need 119px, so the column was not narrowed.
+- The sticky label column (96px, `LAB_W`) holds only text labels. The films row is labelled "Project", styled like the lane labels; the root avatar now lives in the hero. Labels at 11px uppercase: "Produced by" (92px) already wraps at 96px, and "Cinematography" would need 119px, so the column was not narrowed.
 - Fixed column width (176px). Empty years become narrow gap columns, capped at 8 per gap.
 - **The key is the filter.** A row of `aria-pressed` chips sits directly above the minimap: "Film (n)" (purple, on), "TV (n)" (teal, off by default) and "Minor (n)" (gray `--minor`, off).
   - Each chip toggles that type's visibility. `typeOf(work)` in `grid.js` returns `film`, `tv` or `minor`, and minor columns and minimap blocks are drawn gray.
@@ -124,4 +124,4 @@ Without `VITE_TMDB_TOKEN` in `.env`, the app runs in **demo mode** using hand-en
 ## Known gaps
 - Not yet verified against live TMDB responses.
 - Demo data was entered by hand from memory and may be inaccurate.
-- Tests cover only the pure model code (`selectCredits`, `indexProfile`, projects, strip ranking, `pickStudio`, `lifeSpan`, `projectCount`). There are no DOM tests; UI checks so far were manual headless-Chrome runs.
+- Tests cover only the pure model code (`selectCredits`, `indexProfile`, projects, strip ranking, `pickStudio`, `lifeSpan`, `projectCount`, strip slots per root type, co-star prefix). There are no DOM tests; UI checks so far were manual headless-Chrome runs.
