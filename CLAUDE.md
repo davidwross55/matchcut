@@ -68,13 +68,19 @@ Without `VITE_TMDB_TOKEN` in `.env`, the app runs in **demo mode** using hand-en
     - Active since: the first credit year.
     - Primary role: TMDB `known_for_department`.
   - No biography. A fact with no data is not rendered: no "Unknown" placeholders.
-- **Closest collaborators strip** sits in the top bar, to the right of the hero. It is a fixed 3×2 grid:
-  - Column 1 holds the director (top) and the cinematographer (below). Columns 2 and 3 hold four co-stars, two per column (labelled "Starring" for non-actor roots). There is no music slot.
+- **Closest collaborators strip** sits in the top bar, to the right of the hero. It is a fixed 3×2 grid, and `closestCollaborators` returns its 6 slots in column order:
+  - Column 1's two roles depend on the root (`sideRoles(dept)`):
+    - Actor or any other root: Director, then Cinematographer.
+    - Directing root: Cinematographer, then Composer.
+    - Camera root: Director, then Editor.
+  - In column 1, a filled slot moves up past an empty one.
+  - Columns 2 and 3 hold the top four cast members, two per column.
+  - **Editors** (job "Editor") are in `KEY_JOBS`, so they're indexed in `byPerson`, but they have **no grid lane** by design.
   - Each tile shows a small muted role label above the name: Director, Cinematographer, Composer or Editor, and for cast "Actress" if TMDB gender is 1, otherwise "Actor". Below the name: "3 projects · 2008–2012". Gender travels as the 5th element of each `ppl` tuple into `profile.people`.
   - A person qualifies with 2+ distinct projects in that role. Ranking is by project count, then by span of years.
   - An empty slot keeps its space, so the grid never collapses. The whole strip hides only when every slot is empty.
-  - The strip respects type visibility. The logic lives in `closestCollaborators` in `model.js`, which always returns the dir, dp and cast rows.
-  - Hovering an entry rings every appearance of that person in the grid without dimming anything. Clicking opens the profile. Hover changes only colours, never size, so the layout never shifts.
+  - The strip respects type visibility. Ranking is per role in `rankRole`. Franchise collapse matters here: Nolan's top composer is David Julyan (5 projects), not Hans Zimmer (4), because the Dark Knight trilogy counts once.
+  - Hovering a tile rings every appearance of that person in the grid **and outlines the poster of every work they're in** (`.po.lit`). The poster outline is needed because editors have no lane; it applies to all tiles for consistency. Nothing dims. Clicking opens the profile. Hover changes only colours, never size, so the layout never shifts.
 - **"Produced by" lane** is always the last lane. It shows one text chip per work (no logo yet): the first company in TMDB's `production_companies` order that is on the allowlist in `src/studios.js`. If none matches, the cell stays empty.
   - The allowlist ids were resolved via `/search/company`. Never guess ids; look them up.
   - On each profile load, the console logs how many films have no match and what TMDB listed for them, to help tune the list. Demo data has no companies, so the lane is hidden in demo mode.

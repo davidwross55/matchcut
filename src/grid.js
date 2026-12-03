@@ -273,41 +273,39 @@ export function draw(ui, profile, opts) {
   /* ---- closest collaborators strip: 3x2 grid, column 1 = director over cinematographer, columns 2-3 = four co-stars.
      Slots fill column by column; an empty slot keeps its space. Hover rings the person's appearances in the grid. ---- */
   strip.replaceChildren();
-  const ccRows = closestCollaborators(profile, vis);
-  strip.hidden = !ccRows.some((r) => r.people.length);
+  const slots = closestCollaborators(profile, vis);
+  strip.hidden = slots.every((p) => !p);
   if (!strip.hidden) {
     const body = el('div', 'cc-grid');
-    ccRows.forEach((r) => {
-      for (let i = 0; i < r.n; i++) {
-        const p = r.people[i];
-        if (!p) {
-          body.append(el('div', 'cc-empty'));
-          continue;
-        }
-        const b = el('button', 'cc');
-        b.type = 'button';
-        const years = p.first === p.last ? String(p.first) : p.first + '–' + p.last;
-        const t = el('span', 'cc-t');
-        t.append(el('span', 'cc-role', p.label), el('span', 'cc-name', p.name), el('span', 'cc-meta', p.projects + ' projects · ' + years));
-        b.append(avatar(p.name, p.photo, false), t);
-        const on = () => {
-          card.style.display = 'none';
-          hiPerson(p.id, null);
-          st.textContent = p.name + ' · ' + p.projects + ' projects with ' + profile.name + ' · ' + years;
-        };
-        b.onmouseenter = on;
-        b.onfocus = on;
-        b.onmouseleave = clear;
-        b.onblur = clear;
-        b.onclick = () => onOpen(p.id, p.name);
-        body.append(b);
+    slots.forEach((p) => {
+      if (!p) {
+        body.append(el('div', 'cc-empty'));
+        return;
       }
+      const b = el('button', 'cc');
+      b.type = 'button';
+      const years = p.first === p.last ? String(p.first) : p.first + '–' + p.last;
+      const t = el('span', 'cc-t');
+      t.append(el('span', 'cc-role', p.label), el('span', 'cc-name', p.name), el('span', 'cc-meta', p.projects + ' projects · ' + years));
+      b.append(avatar(p.name, p.photo, false), t);
+      const on = () => {
+        card.style.display = 'none';
+        hiPerson(p.id, null);
+        litPosters(p.id);
+        st.textContent = p.name + ' · ' + p.projects + ' projects with ' + profile.name + ' · ' + years;
+      };
+      b.onmouseenter = on;
+      b.onfocus = on;
+      b.onmouseleave = clear;
+      b.onblur = clear;
+      b.onclick = () => onOpen(p.id, p.name);
+      body.append(b);
     });
     strip.append(el('div', 'cc-title', 'Closest collaborators'), body);
   }
 
   function clear() {
-    sc.querySelectorAll('.dim,.ring').forEach((n) => n.classList.remove('dim', 'ring'));
+    sc.querySelectorAll('.dim,.ring,.lit').forEach((n) => n.classList.remove('dim', 'ring', 'lit'));
     card.style.display = 'none';
     st.textContent = hint;
   }
@@ -315,6 +313,15 @@ export function draw(ui, profile, opts) {
   function hiPerson(pid, hoverWid) {
     const key = String(pid);
     sc.querySelectorAll('.pp').forEach((n) => n.classList.toggle('ring', n.dataset.pid === key && n.dataset.wid !== hoverWid));
+  }
+  /* Strip hover: outline the poster of every visible work the person is in. Needed because some strip
+     roles (e.g. editors) have no grid lane to ring. Used for all strip tiles; no dimming. */
+  function litPosters(pid) {
+    const wids = new Set(appsOf(pid).map((a) => a.wid));
+    sc.querySelectorAll('.hd').forEach((n) => {
+      const po = n.querySelector('.po');
+      if (po) po.classList.toggle('lit', wids.has(n.dataset.wid));
+    });
   }
   /* Film hover (poster/title block) is the only hover that dims: every other column fades. */
   function hiFilm(wid) {

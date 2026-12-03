@@ -115,28 +115,20 @@ import { closestCollaborators } from '../src/model.js';
   const prof = indexProfile({ id: 100, name: 'Root', dept: 'Acting', photo: null, works });
   const all = new Set(works.map((w) => w.id));
   const noTv = new Set(works.filter((w) => w.kind !== 'tv').map((w) => w.id));
-  const row = (rows, key) => rows.find((r) => r.key === key);
+  const names = (slots) => slots.map((p) => (p ? p.name : null));
 
-  const rows = closestCollaborators(prof, all);
+  const slots = closestCollaborators(prof, all);
   // Ann: saga + m4 + m5 = 3 projects. Long: 2 projects over 10y. Mid: 2 over 5y. Burst: 2 over 6y (saga 2000 → m5 2006).
   // Telly: 2 with TV. Saga Only: 3 films but 1 project -> not qualified.
-  assert.deepEqual(rows.map((r) => [r.key, r.n]), [['dir', 1], ['dp', 1], ['cast', 4]], 'director, cinematographer, four co-stars; no music row');
-  const cast = row(rows, 'cast');
-  assert.deepEqual(cast.people.map((p) => p.label), ['Actress', 'Actor', 'Actor', 'Actor'], 'cast tiles: Actress for TMDB gender 1, otherwise Actor');
-  assert.deepEqual(cast.people.map((p) => p.name), ['Ann', 'Long', 'Burst', 'Mid'], 'ranked by projects, then span of years; top 4');
-  assert.deepEqual([cast.people[0].projects, cast.people[0].first, cast.people[0].last], [3, 2000, 2006]);
-  assert.ok(!rows.flatMap((r) => r.people).some((p) => p.name === 'Saga Only'), 'one franchise is one project');
+  assert.deepEqual(names(slots), ['Dee', 'Cam', 'Ann', 'Long', 'Burst', 'Mid'], 'actor root: director, cinematographer, then top 4 cast by projects then span');
+  assert.deepEqual(slots.slice(2).map((p) => p.label), ['Actress', 'Actor', 'Actor', 'Actor'], 'cast tiles: Actress for TMDB gender 1, otherwise Actor');
+  assert.deepEqual([slots[2].projects, slots[2].first, slots[2].last], [3, 2000, 2006]);
+  assert.deepEqual([slots[0].label, slots[0].projects], ['Director', 2], 'saga counts once for the director');
+  assert.equal(slots[1].label, 'Cinematographer');
+  assert.ok(!names(slots).includes('Saga Only'), 'one franchise is one project');
 
-  const dirs = row(rows, 'dir');
-  assert.equal(dirs.people[0].label, 'Director');
-  assert.deepEqual(dirs.people.map((p) => [p.name, p.projects]), [['Dee', 2]], 'top 1 director; saga counts once');
-  assert.equal(row(rows, 'dp').people[0].name, 'Cam', 'DP qualifies with the TV show visible');
-  assert.equal(row(rows, 'mu'), undefined, 'music row removed');
-
-  const rowsNoTv = closestCollaborators(prof, noTv);
-  assert.deepEqual(row(rowsNoTv, 'dp').people, [], 'hiding TV drops a collaborator who needed it to reach 2; the empty slot row is still returned');
-  assert.ok(!row(rowsNoTv, 'cast').people.some((p) => p.name === 'Telly'));
-
+  const slotsNoTv = closestCollaborators(prof, noTv);
+  assert.deepEqual(names(slotsNoTv), ['Dee', null, 'Ann', 'Long', 'Burst', 'Mid'], 'hiding TV drops the DP who needed it; the slot stays empty');
 }
 
 console.log('strip tests passed');

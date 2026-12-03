@@ -13,7 +13,8 @@ const TV_SKIP_GENRES = [10767, 10763, 10764];
 const SELF = /\b(self|himself|herself|themselves|archive footage)\b/i;
 const WRITER_JOBS = ['Screenplay', 'Writer', 'Teleplay', 'Story', 'Creator'];
 const MUSIC_JOBS = ['Original Music Composer', 'Music', 'Composer'];
-const KEY_JOBS = ['Director', ...WRITER_JOBS, 'Director of Photography', ...MUSIC_JOBS];
+/* Crew whose credits go into the person index (byPerson). Editors are indexed for the strip but get no grid lane. */
+const KEY_JOBS = ['Director', ...WRITER_JOBS, 'Director of Photography', ...MUSIC_JOBS, 'Editor'];
 
 export function decYear(dateStr) {
   if (!dateStr) return null;
@@ -244,42 +245,62 @@ export function projectsWith(profile, pid, vis, keep) {
     .sort((a, b) => a.apps[0].work.d - b.apps[0].work.d);
 }
 
-/* Slots of the "Closest collaborators" strip: who to look for (by credited role) and how many to show. */
-const STRIP_ROWS = [
-  { key: 'dir', label: 'Director', n: 1, has: (r) => r === 'Director' },
-  { key: 'dp', label: 'Cinematographer', n: 1, has: (r) => r === 'Director of Photography' },
-  { key: 'cast', label: null, n: 4, has: (r) => !KEY_JOBS.includes(r) },
-];
+/* Roles a strip tile can show, matched against each appearance's credited roles. */
+const STRIP_ROLES = {
+  dir: { label: 'Director', has: (r) => r === 'Director' },
+  dp: { label: 'Cinematographer', has: (r) => r === 'Director of Photography' },
+  mu: { label: 'Composer', has: (r) => MUSIC_JOBS.includes(r) },
+  ed: { label: 'Editor', has: (r) => r === 'Editor' },
+  cast: { label: null, has: (r) => !KEY_JOBS.includes(r) },
+};
 /* Tile label: the role, or for cast "Actress" when TMDB gender is 1, otherwise "Actor". */
-const tileLabel = (row, gender) => row.label || (gender === 1 ? 'Actress' : 'Actor');
+const tileLabel = (role, gender) => STRIP_ROLES[role].label || (gender === 1 ? 'Actress' : 'Actor');
+
+/* Column 1 of the strip depends on who the root is (a director can't be their own director, etc.). */
+export function sideRoles(dept) {
+  if (dept === 'Directing') return ['dp', 'mu'];
+  if (dept === 'Camera') return ['dir', 'ed'];
+  return ['dir', 'dp'];
+}
+
+/* People sharing 2+ distinct projects with the root in this role, among visible works.
+   Ranked by project count, then span of years (a long collaboration beats a burst), then name. */
+export function rankRole(profile, vis, role, n) {
+  const def = STRIP_ROLES[role];
+  const people = [];
+  profile.byPerson.forEach((apps, pid) => {
+    if (apps.length < 2) return;
+    const groups = projectsWith(profile, pid, vis, (a) => a.roles.some(def.has));
+    if (groups.length < 2) return;
+    const info = profile.people.get(pid) || {};
+    people.push({
+      id: pid,
+      name: info.name,
+      photo: info.photo || null,
+      role,
+      label: tileLabel(role, info.gender),
+      projects: groups.length,
+      first: Math.min(...groups.map((g) => g.first)),
+      last: Math.max(...groups.map((g) => g.last)),
+    });
+  });
+  people.sort((a, b) => b.projects - a.projects || b.last - b.first - (a.last - a.first) || String(a.name).localeCompare(String(b.name)));
+  return people.slice(0, n);
+}
 
 /*
- * People who share at least 2 distinct projects with the root in that role, among visible works.
- * Ranked by project count, then by span of years (a long collaboration beats a burst), then name.
- * Always returns all three rows (dir, dp, cast), in that order, so the UI can keep empty slots:
- * [{ key, n, people: [{ id, name, photo, label, projects, first, last }] }].
+ * The six strip slots in placement order (the CSS grid flows by column):
+ * [col1 top, col1 bottom, col2 top, col2 bottom, col3 top, col3 bottom]. Each is a person or null.
+ * Column 1 holds the top person for each of sideRoles(dept); a filled slot moves up past an empty one.
+ * Columns 2-3 hold the top four cast members.
  */
 export function closestCollaborators(profile, vis) {
-  return STRIP_ROWS.map((row) => {
-    const people = [];
-    profile.byPerson.forEach((apps, pid) => {
-      if (apps.length < 2) return;
-      const groups = projectsWith(profile, pid, vis, (a) => a.roles.some(row.has));
-      if (groups.length < 2) return;
-      const info = profile.people.get(pid) || {};
-      people.push({
-        id: pid,
-        name: info.name,
-        photo: info.photo || null,
-        label: tileLabel(row, info.gender),
-        projects: groups.length,
-        first: Math.min(...groups.map((g) => g.first)),
-        last: Math.max(...groups.map((g) => g.last)),
-      });
-    });
-    people.sort((a, b) => b.projects - a.projects || b.last - b.first - (a.last - a.first) || String(a.name).localeCompare(String(b.name)));
-    return { key: row.key, n: row.n, people: people.slice(0, row.n) };
-  });
+  const side = sideRoles(profile.dept)
+    .map((role) => rankRole(profile, vis, role, 1)[0] || null)
+    .filter(Boolean);
+  const cast = rankRole(profile, vis, 'cast', 4);
+  const pad = (list, n) => [...list, ...Array(n - list.length).fill(null)];
+  return [...pad(side, 2), ...pad(cast, 4)];
 }
 
 export async function buildProfile({ person, combined, fetchers, onProgress }) {
