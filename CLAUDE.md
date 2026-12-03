@@ -70,7 +70,7 @@ Without `VITE_TMDB_TOKEN` in `.env`, the app runs in **demo mode** using hand-en
   - No biography. A fact with no data is not rendered: no "Unknown" placeholders.
 - **Closest collaborators strip** sits in the top bar, to the right of the hero. It is a fixed 3×2 grid:
   - Column 1 holds the director (top) and the cinematographer (below). Columns 2 and 3 hold four co-stars, two per column (labelled "Starring" for non-actor roots). There is no music slot.
-  - Each entry shows its role in the meta line ("Director · 3 projects · 2008–2012").
+  - Each tile shows a small muted role label above the name: Director, Cinematographer, Composer or Editor, and for cast "Actress" if TMDB gender is 1, otherwise "Actor". Below the name: "3 projects · 2008–2012". Gender travels as the 5th element of each `ppl` tuple into `profile.people`.
   - A person qualifies with 2+ distinct projects in that role. Ranking is by project count, then by span of years.
   - An empty slot keeps its space, so the grid never collapses. The whole strip hides only when every slot is empty.
   - The strip respects type visibility. The logic lives in `closestCollaborators` in `model.js`, which always returns the dir, dp and cast rows.

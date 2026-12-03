@@ -124,10 +124,11 @@ export function pickLanes(kind, credits, rootId) {
   };
 
   const everyone = [];
-  castList.forEach((p) => everyone.push([p.id, p.name, p.profile_path || null, p.role]));
+  // [id, name, photo, role, gender] — TMDB gender: 1 = female, 2 = male, 0/3 = unknown/non-binary
+  castList.forEach((p) => everyone.push([p.id, p.name, p.profile_path || null, p.role, p.gender || 0]));
   crewList
     .filter((p) => KEY_JOBS.includes(p.job))
-    .forEach((p) => everyone.push([p.id, p.name, p.profile_path || null, p.job]));
+    .forEach((p) => everyone.push([p.id, p.name, p.profile_path || null, p.job, p.gender || 0]));
 
   return {
     lanes: {
@@ -196,9 +197,9 @@ export function indexProfile(profile) {
   const people = new Map();
   profile.works.forEach((w) => {
     w.studio = pickStudio(w.companies);
-    w.ppl.forEach(([id, name, photo, role]) => {
+    w.ppl.forEach(([id, name, photo, role, gender]) => {
       if (id === profile.id) return;
-      if (!people.has(id)) people.set(id, { name, photo });
+      if (!people.has(id)) people.set(id, { name, photo, gender: gender || 0 });
       const arr = byPerson.get(id) || [];
       const hit = arr.find((x) => x.wid === w.id);
       if (hit) {
@@ -247,17 +248,18 @@ export function projectsWith(profile, pid, vis, keep) {
 const STRIP_ROWS = [
   { key: 'dir', label: 'Director', n: 1, has: (r) => r === 'Director' },
   { key: 'dp', label: 'Cinematographer', n: 1, has: (r) => r === 'Director of Photography' },
-  { key: 'cast', label: 'Co-star', n: 4, has: (r) => !KEY_JOBS.includes(r) },
+  { key: 'cast', label: null, n: 4, has: (r) => !KEY_JOBS.includes(r) },
 ];
+/* Tile label: the role, or for cast "Actress" when TMDB gender is 1, otherwise "Actor". */
+const tileLabel = (row, gender) => row.label || (gender === 1 ? 'Actress' : 'Actor');
 
 /*
  * People who share at least 2 distinct projects with the root in that role, among visible works.
  * Ranked by project count, then by span of years (a long collaboration beats a burst), then name.
  * Always returns all three rows (dir, dp, cast), in that order, so the UI can keep empty slots:
- * [{ key, label, n, people: [{ id, name, photo, projects, first, last }] }].
+ * [{ key, n, people: [{ id, name, photo, label, projects, first, last }] }].
  */
 export function closestCollaborators(profile, vis) {
-  const isActor = profile.dept === 'Acting' || !profile.dept;
   return STRIP_ROWS.map((row) => {
     const people = [];
     profile.byPerson.forEach((apps, pid) => {
@@ -269,13 +271,14 @@ export function closestCollaborators(profile, vis) {
         id: pid,
         name: info.name,
         photo: info.photo || null,
+        label: tileLabel(row, info.gender),
         projects: groups.length,
         first: Math.min(...groups.map((g) => g.first)),
         last: Math.max(...groups.map((g) => g.last)),
       });
     });
     people.sort((a, b) => b.projects - a.projects || b.last - b.first - (a.last - a.first) || String(a.name).localeCompare(String(b.name)));
-    return { key: row.key, label: row.key === 'cast' && !isActor ? 'Starring' : row.label, n: row.n, people: people.slice(0, row.n) };
+    return { key: row.key, n: row.n, people: people.slice(0, row.n) };
   });
 }
 

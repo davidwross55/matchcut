@@ -288,7 +288,7 @@ export function draw(ui, profile, opts) {
         b.type = 'button';
         const years = p.first === p.last ? String(p.first) : p.first + '–' + p.last;
         const t = el('span', 'cc-t');
-        t.append(el('span', 'cc-name', p.name), el('span', 'cc-meta', r.label + ' · ' + p.projects + ' projects · ' + years));
+        t.append(el('span', 'cc-role', p.label), el('span', 'cc-name', p.name), el('span', 'cc-meta', p.projects + ' projects · ' + years));
         b.append(avatar(p.name, p.photo, false), t);
         const on = () => {
           card.style.display = 'none';

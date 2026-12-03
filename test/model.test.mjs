@@ -101,7 +101,7 @@ import { closestCollaborators } from '../src/model.js';
     id, kind: 'film', title: id, d, collection: null, companies: [], ppl,
     lanes: { cast: [], dir: [], wri: [], dp: [], mu: [] }, ...extra,
   });
-  const as = (id, name) => [id, name, null, 'as Someone'];
+  const as = (id, name) => [id, name, null, 'as Someone', id === 1 ? 1 : 2];
   const dir = (id, name) => [id, name, null, 'Director'];
   const works = [
     W('m1', 2000, [as(1, 'Ann'), as(2, 'Burst'), as(4, 'Saga Only'), as(6, 'Long'), dir(20, 'Dee')], { collection: saga }),
@@ -122,13 +122,13 @@ import { closestCollaborators } from '../src/model.js';
   // Telly: 2 with TV. Saga Only: 3 films but 1 project -> not qualified.
   assert.deepEqual(rows.map((r) => [r.key, r.n]), [['dir', 1], ['dp', 1], ['cast', 4]], 'director, cinematographer, four co-stars; no music row');
   const cast = row(rows, 'cast');
-  assert.equal(cast.label, 'Co-star');
+  assert.deepEqual(cast.people.map((p) => p.label), ['Actress', 'Actor', 'Actor', 'Actor'], 'cast tiles: Actress for TMDB gender 1, otherwise Actor');
   assert.deepEqual(cast.people.map((p) => p.name), ['Ann', 'Long', 'Burst', 'Mid'], 'ranked by projects, then span of years; top 4');
   assert.deepEqual([cast.people[0].projects, cast.people[0].first, cast.people[0].last], [3, 2000, 2006]);
   assert.ok(!rows.flatMap((r) => r.people).some((p) => p.name === 'Saga Only'), 'one franchise is one project');
 
   const dirs = row(rows, 'dir');
-  assert.equal(dirs.label, 'Director');
+  assert.equal(dirs.people[0].label, 'Director');
   assert.deepEqual(dirs.people.map((p) => [p.name, p.projects]), [['Dee', 2]], 'top 1 director; saga counts once');
   assert.equal(row(rows, 'dp').people[0].name, 'Cam', 'DP qualifies with the TV show visible');
   assert.equal(row(rows, 'mu'), undefined, 'music row removed');
@@ -137,8 +137,6 @@ import { closestCollaborators } from '../src/model.js';
   assert.deepEqual(row(rowsNoTv, 'dp').people, [], 'hiding TV drops a collaborator who needed it to reach 2; the empty slot row is still returned');
   assert.ok(!row(rowsNoTv, 'cast').people.some((p) => p.name === 'Telly'));
 
-  const dirProf = indexProfile({ id: 100, name: 'Root', dept: 'Directing', photo: null, works });
-  assert.equal(row(closestCollaborators(dirProf, all), 'cast').label, 'Starring', 'non-actor root labels the cast row Starring');
 }
 
 console.log('strip tests passed');
