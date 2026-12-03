@@ -11,7 +11,17 @@ const ids = out.map((c) => c.id);
 assert.ok(ids.includes('m1'), 'keeps real film');
 assert.ok(!ids.includes('m2'), 'drops Self');
 assert.ok(!ids.includes('t3'), 'drops talk show');
-assert.ok(!ids.includes('m4'), 'drops low-vote film');
+assert.ok(ids.includes('m4'), 'keeps a low-vote film, flagged as minor');
+assert.equal(out.find((c) => c.id === 'm4').minor, true);
+assert.equal(out.find((c) => c.id === 'm1').minor, false, 'film above the vote floor is not minor');
+{
+  // minor films are capped separately and never push regular films out
+  const { RULES } = await import('../src/config.js');
+  const many = Array.from({ length: RULES.maxMinor + 5 }, (_, i) => ({ id: 1000 + i, media_type: 'movie', title: 'Short ' + i, release_date: '2015-01-01', character: 'X', vote_count: i % RULES.minVotesFilm }));
+  const res = selectCredits({ cast: [...combined.cast, ...many], crew: [] }, 'Acting');
+  assert.equal(res.filter((c) => c.minor).length, RULES.maxMinor, 'minor list capped at maxMinor');
+  assert.ok(res.some((c) => c.id === 'm1'), 'regular film survives a flood of minor ones');
+}
 const prof = indexProfile({ id: 9, name: 'A', dept: 'Acting', photo: null, works: [
   { id: 'a', kind: 'film', title: 'A', d: 2000, lanes: { cast: [{ id: 5, name: 'P' }], dir: [], wri: [], dp: [], mu: [] }, ppl: [[5,'P',null,'Co-star']] },
   { id: 'b', kind: 'film', title: 'B', d: 2001, lanes: { cast: [{ id: 5, name: 'P' }], dir: [], wri: [], dp: [], mu: [] }, ppl: [[5,'P',null,'Co-star']] } ] });

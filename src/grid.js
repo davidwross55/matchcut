@@ -63,11 +63,31 @@ function avatar(name, photo, square, size) {
   return a;
 }
 
-export function draw(ui, profile, opts) {
-  const { sc, wr, ov, ovi, vp, card, st, strip } = ui;
-  const { tv, crew, onOpen, hint } = opts;
+/* Work types in the key: regular films, TV, and minor films (below the vote floor). */
+export const typeOf = (w) => (w.kind === 'tv' ? 'tv' : w.minor ? 'minor' : 'film');
+const TYPES = [
+  ['film', 'Film'],
+  ['tv', 'TV'],
+  ['minor', 'Minor'],
+];
 
-  const works = profile.works.filter((w) => tv || w.kind !== 'tv');
+export function draw(ui, profile, opts) {
+  const { sc, wr, ov, ovi, vp, card, st, strip, key } = ui;
+  const { show, onToggle, onOpen, hint } = opts;
+
+  /* ---- key: toggle chips with live counts, directly above the minimap ---- */
+  key.replaceChildren();
+  TYPES.forEach(([t, label]) => {
+    const n = profile.works.filter((w) => typeOf(w) === t).length;
+    const b = el('button', 'kc');
+    b.type = 'button';
+    b.setAttribute('aria-pressed', String(!!show[t]));
+    b.append(el('i', 'ks ' + t), label + ' (' + n + ')');
+    b.onclick = () => onToggle(t);
+    key.append(b);
+  });
+
+  const works = profile.works.filter((w) => show[typeOf(w)]);
   const vis = new Set(works.map((w) => w.id));
   const titleOf = new Map(profile.works.map((w) => [w.id, w.title]));
   const yearOf = new Map(profile.works.map((w) => [w.id, Math.floor(w.d)]));
@@ -151,7 +171,7 @@ export function draw(ui, profile, opts) {
     '',
     (cell, c) => {
       const id = c.w.id;
-      cell.classList.add('hd', c.w.kind === 'tv' ? 'tvc' : 'filmc');
+      cell.classList.add('hd', typeOf(c.w) + 'c');
       cell.dataset.wid = id;
       let po;
       const url = c.w.poster ? img(c.w.poster, 'w154') : null;
@@ -178,8 +198,9 @@ export function draw(ui, profile, opts) {
     ['cast', isActor ? 'Co-starring' : 'Starring', false],
     ['dir', 'Directed by', false],
     ['wri', 'Written by', false],
+    ['dp', 'Camera', true],
+    ['mu', 'Music by', true],
   ];
-  if (crew) lanes.push(['dp', 'Camera', true], ['mu', 'Music by', true]);
   lanes.forEach(([key, label, square]) => {
     if (!cols.some((c) => !c.gap && c.first && c.w.lanes[key].length)) return;
     row(
@@ -333,13 +354,13 @@ export function draw(ui, profile, opts) {
     vp.style.width = Math.max(8, vwidth) + 'px';
   }
   ovi.replaceChildren();
-  scale = (ov.clientWidth || 600) / tot;
+  scale = tot ? (ov.clientWidth || 600) / tot : 0;
   let off = 0;
   let lastX = -99;
   cols.forEach((c, i) => {
     const w = widths[i];
     if (!c.gap) {
-      const r = el('div', 'ob ' + (c.w.kind === 'tv' ? 'tv' : 'film'));
+      const r = el('div', 'ob ' + typeOf(c.w));
       r.style.left = off * scale + 'px';
       r.style.width = Math.max(3, w * scale - 1.5) + 'px';
       r.title = c.w.title + ' (' + Math.floor(c.d) + ')';
@@ -384,6 +405,5 @@ export function draw(ui, profile, opts) {
   ov.onpointerup = end;
   ov.onpointercancel = end;
 
-  st.textContent = hint;
-  return { hidden: profile.works.filter((w) => w.kind === 'tv').length };
+  st.textContent = works.length ? hint : 'Nothing to show. Turn on Film, TV or Minor above.';
 }

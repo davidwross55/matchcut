@@ -1,6 +1,6 @@
 # Match Cut
 
-A browser app for following one person's career film by film. A horizontal contact-sheet timeline shows their works, with lanes for co-stars, directors and writers (camera and music behind a Crew toggle). Hover a face to see their other films with this person; click it to open their page, which adds to a breadcrumb trail.
+A browser app for following one person's career film by film. A horizontal contact-sheet timeline shows their works, with lanes for co-stars, directors, writers, camera, music and producing studio. Hover a face to see their other films with this person; click it to open their page, which adds to a breadcrumb trail.
 
 ## Commands
 - `npm run dev`: Vite dev server
@@ -17,7 +17,7 @@ Without `VITE_TMDB_TOKEN` in `.env`, the app runs in **demo mode** using hand-en
 | `src/data.js` | Facade: picks TMDB or mock; per-session profile cache |
 | `src/model.js` | Pure data shaping: credit selection, lane picking, seasons, `indexProfile` |
 | `src/grid.js` | DOM rendering of the timeline, hover/highlight, card, overview minimap |
-| `src/main.js` | Hash router (`#/`, `#/p/:id`), landing, profile page, trail, toggles |
+| `src/main.js` | Hash router (`#/`, `#/p/:id`), landing, profile page, trail, type-visibility state |
 | `src/mock.js` | Demo data in the same profile shape as `buildProfile` returns |
 | `src/studios.js` | Allowlist of notable production companies (TMDB ids) and `pickStudio` |
 
@@ -33,8 +33,9 @@ Without `VITE_TMDB_TOKEN` in `.env`, the app runs in **demo mode** using hand-en
 - Noise filters:
   - Drop "Self"/"Himself"/"archive footage" roles.
   - Drop talk, news and reality TV (genres 10767/10763/10764).
-  - Films need at least `minVotesFilm` votes; TV needs at least `minEpisodesTv` episodes.
-  - Cap at `maxWorks`, keeping the most-voted works.
+  - TV needs at least `minEpisodesTv` episodes.
+  - Films under `minVotesFilm` votes are **kept and flagged `minor: true`**, not dropped. They are fetched up front, so the Minor key chip can show them without refetching. Note that unreleased films usually land here because they have few votes yet.
+  - Caps: `maxWorks` regular works and `maxMinor` minor films, the most-voted of each. The two caps are separate, so minor films never crowd out real ones.
 - Work IDs are prefixed (`m123` film, `t123` TV) because TMDB movie and TV IDs collide.
 - **Lanes per work:**
   - `cast`: the top `castShown` by popularity, taken from the first 12 billed.
@@ -51,8 +52,11 @@ Without `VITE_TMDB_TOKEN` in `.env`, the app runs in **demo mode** using hand-en
 
 ### Timeline UI (`grid.js`)
 - Fixed column width (176px). Empty years become narrow gap columns, capped at 8 per gap.
-- Film and TV are colour-coded (`--film` purple, `--tv` green). TV is **hidden by default**, and a note shows how many TV credits are hidden.
-- Crew lanes (Camera, Music) are **off by default** and drawn as square avatars. People avatars are round.
+- **The key is the filter.** A row of `aria-pressed` chips sits directly above the minimap: "Film (n)" (purple, on), "TV (n)" (teal, off by default) and "Minor (n)" (gray `--minor`, off).
+  - Each chip toggles that type's visibility. `typeOf(work)` in `grid.js` returns `film`, `tv` or `minor`, and minor columns and minimap blocks are drawn gray.
+  - There are no header toggles, and no separate "N hidden" note: the counts live in the chips.
+  - With every type off, the grid shows a "Nothing to show" status.
+- Crew lanes (Camera, Music) are **always on** and drawn as square avatars. People avatars are round.
 - **Repeat collaborators** (2+ shared projects) get a purple ring whose stroke grows with the count (`--ring-2`, `--ring-3`, `--ring-4` in `:root`: 2px, 3.5px and 5px for 4+). A count badge sits bottom-right. The hover outline is white and sits outside the ring (`outline-offset` follows `--ring-w`), so they never look like a collaborator ring.
 - Missing images fall back to initials on a tint chosen by a deterministic hash of the name.
 - **Breadcrumb trail** records the path of people you've opened. The "Shared with / Other bridges" chip, the bridge-person dotted outline and the shared-film poster outline were removed (round 3). Don't reintroduce them without asking.
@@ -90,7 +94,7 @@ Without `VITE_TMDB_TOKEN` in `.env`, the app runs in **demo mode** using hand-en
   - *Code currently differs:* `grid.js` draws every crew-lane avatar as a rounded square (`.av.sq`), photo or not.
 - **Titles wrap and are never rotated.**
 - **Films always show.** Relevance only decides which co-stars appear.
-  - *Code currently differs:* `selectCredits` drops films under `RULES.minVotesFilm` votes and caps the list at `RULES.maxWorks` (see "Data and filtering" above).
+  - Partly implemented: low-vote films are kept as Minor, but that chip is off by default. Both caps (`maxWorks`, `maxMinor`) can still drop films from very long careers.
 
 ### Rejected (don't propose again)
 - **Star icons for repeat collaborators.** They clash with Letterboxd's rating stars. Use the existing pips instead.

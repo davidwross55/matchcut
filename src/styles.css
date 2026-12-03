@@ -6,6 +6,7 @@
   --line: #24242b;
   --film: #8f88ea;
   --tv: #35b88f;
+  --minor: #8a8a94;
   --lab: 96px;
   /* Repeat-collaborator ring: stroke by shared projects (2, 3, 4+). Hover ring must stay a clearly different colour. */
   --ring-2: 2px;
@@ -48,10 +49,6 @@ button { font: inherit; color: inherit; cursor: pointer; }
 /* header */
 .hd2 { display: flex; align-items: center; gap: 20px; padding: 12px 20px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
 .logo { text-decoration: none; text-transform: uppercase; letter-spacing: .14em; font-weight: 600; }
-.tg { display: flex; gap: 14px; margin-left: auto; }
-.sw { display: flex; align-items: center; gap: 6px; cursor: pointer; color: var(--mut); user-select: none; }
-.sw:has(input:checked) { color: var(--fg); }
-.sw input { accent-color: var(--film); }
 .demo { background: #2b2410; color: #e6c66a; text-align: center; padding: 6px 12px; font-size: 12px; }
 
 .crumbs { padding: 10px 20px 0; color: var(--mut); font-size: 13px; display: flex; gap: 6px; flex-wrap: wrap; }
@@ -59,12 +56,16 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .crumbs a:hover { color: var(--fg); }
 
 .main { flex: 1; padding: 12px 20px 8px; min-width: 0; }
-.bar2 { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 12px; color: var(--mut); }
-.legend { display: inline-flex; align-items: center; gap: 6px; }
-.k { display: inline-block; width: 12px; height: 8px; border-radius: 2px; margin-left: 8px; }
-.k:first-child { margin-left: 0; }
-.k.film { background: var(--film); }
-.k.tv { background: var(--tv); }
+/* key = type filters (aria-pressed chips). Same border width on/off so toggling never shifts layout. */
+.key { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+.kc { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; background: none; border: 1px solid var(--line); border-radius: 999px; font-size: 12px; color: var(--mut); font-variant-numeric: tabular-nums; }
+.kc[aria-pressed="true"] { color: var(--fg); background: var(--panel); border-color: #3a3a44; }
+.kc:focus-visible { outline: 2px solid var(--film); outline-offset: 2px; }
+.ks { width: 12px; height: 8px; border-radius: 2px; }
+.kc[aria-pressed="false"] .ks { opacity: .35; }
+.ks.film { background: var(--film); }
+.ks.tv { background: var(--tv); }
+.ks.minor { background: var(--minor); }
 
 /* closest collaborators strip. Hover changes only colours (border is always 1px) so nothing shifts. */
 .cc-wrap { margin-bottom: 10px; padding: 10px 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
@@ -83,6 +84,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .ob { position: absolute; top: 8px; height: 18px; border-radius: 2px; }
 .ob.film { background: var(--film); }
 .ob.tv { background: var(--tv); }
+.ob.minor { background: var(--minor); }
 .oy { position: absolute; bottom: 2px; font-size: 10px; color: var(--mut); transform: translateX(-1px); pointer-events: none; }
 .vp { position: absolute; top: 0; bottom: 0; border: 2px solid #fff; background: rgba(255,255,255,.1); border-radius: 4px; pointer-events: none; }
 
@@ -103,6 +105,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 
 .hd { gap: 4px; border-top: 3px solid var(--film); padding-top: 8px; transition: opacity .12s; }
 .hd.tvc { border-top-color: var(--tv); }
+.hd.minorc { border-top-color: var(--minor); }
 .po { width: 62px; height: 92px; border-radius: 4px; overflow: hidden; display: grid; place-items: center; font-size: 13px; color: #fff; background: #222; }
 .po img { width: 100%; height: 100%; object-fit: cover; }
 .tt { font-weight: 600; margin-top: 4px; }

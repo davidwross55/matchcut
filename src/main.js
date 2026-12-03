@@ -6,7 +6,8 @@ import { draw } from './grid.js';
 
 const app = document.getElementById('app');
 const HINT = 'Hover a face to see their other films with ' + 'this person · click to open their page';
-const state = { trail: [], tv: false, crew: false, token: 0 };
+/* show: which work types are visible (key chips). TV and Minor start off. Crew lanes are always on. */
+const state = { trail: [], show: { film: true, tv: false, minor: false }, token: 0 };
 
 const el = (tag, cls, txt) => {
   const e = document.createElement(tag);
@@ -143,21 +144,7 @@ async function profilePage(id) {
   home.href = '#/';
   home.onclick = () => (state.trail = []);
   const { box } = searchBox(true);
-  const tglWrap = el('div', 'tg');
-  const mk = (label, key) => {
-    const l = el('label', 'sw');
-    const i = el('input');
-    i.type = 'checkbox';
-    i.checked = state[key];
-    i.onchange = () => {
-      state[key] = i.checked;
-      render();
-    };
-    l.append(i, el('span', null, label));
-    return l;
-  };
-  tglWrap.append(mk('TV', 'tv'), mk('Crew', 'crew'));
-  head.append(home, box, tglWrap);
+  head.append(home, box);
   app.append(head);
 
   const crumbs = el('nav', 'crumbs');
@@ -209,11 +196,9 @@ async function profilePage(id) {
   });
 
   main.replaceChildren();
-  const bar2 = el('div', 'bar2');
-  const note = el('span', 'note');
-  const legend = el('span', 'legend');
-  legend.innerHTML = '<i class="k film"></i>Film<i class="k tv"></i>TV';
-  bar2.append(legend, note);
+  const key = el('div', 'key');
+  key.setAttribute('role', 'group');
+  key.setAttribute('aria-label', 'Show work types');
 
   const wr = el('div', 'wr');
   const sc = el('div', 'sc');
@@ -228,17 +213,18 @@ async function profilePage(id) {
   const strip = el('section', 'cc-wrap');
   strip.hidden = true;
   strip.setAttribute('aria-label', 'Closest collaborators');
-  main.append(strip, bar2, ov, wr, st);
+  main.append(strip, key, ov, wr, st);
 
   function render() {
-    const r = draw({ sc, wr, ov, ovi, vp, card, st, strip }, profile, {
-      tv: state.tv,
-      crew: state.crew,
+    draw({ sc, wr, ov, ovi, vp, card, st, strip, key }, profile, {
+      show: state.show,
       hint: HINT,
+      onToggle: (t) => {
+        state.show[t] = !state.show[t];
+        render();
+      },
       onOpen: (pid) => go(pid),
     });
-    note.textContent =
-      !state.tv && r.hidden ? r.hidden + ' TV credit' + (r.hidden > 1 ? 's' : '') + ' hidden — turn on TV' : '';
   }
   render();
   window.onresize = () => render();

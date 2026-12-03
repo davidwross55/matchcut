@@ -43,6 +43,8 @@ export function selectCredits(combined, dept) {
         date: kind === 'tv' ? c.first_air_date : c.release_date,
         poster: c.poster_path || null,
         votes: c.vote_count || 0,
+        /* below the vote floor: kept (and fetched) so the Minor key chip can reveal it without refetching */
+        minor: kind === 'movie' && (c.vote_count || 0) < RULES.minVotesFilm,
         roles: [],
         creditIds: [],
       };
@@ -58,7 +60,7 @@ export function selectCredits(combined, dept) {
       const kind = c.media_type === 'tv' ? 'tv' : 'movie';
       if (SELF.test(c.character || '')) return;
       if (kind === 'movie') {
-        if (!c.release_date || (c.vote_count || 0) < RULES.minVotesFilm) return;
+        if (!c.release_date) return;
       } else {
         if (!c.first_air_date) return;
         if ((c.genre_ids || []).some((g) => TV_SKIP_GENRES.includes(g))) return;
@@ -73,7 +75,7 @@ export function selectCredits(combined, dept) {
     if (!jobs.includes(c.job)) return;
     const kind = c.media_type === 'tv' ? 'tv' : 'movie';
     if (kind === 'movie') {
-      if (!c.release_date || (c.vote_count || 0) < RULES.minVotesFilm) return;
+      if (!c.release_date) return;
     } else {
       if (!c.first_air_date) return;
       if ((c.genre_ids || []).some((g) => TV_SKIP_GENRES.includes(g))) return;
@@ -82,11 +84,11 @@ export function selectCredits(combined, dept) {
     put(kind, c, c.job);
   });
 
-  let list = [...byKey.values()];
-  if (list.length > RULES.maxWorks) {
-    list = list.sort((a, b) => b.votes - a.votes).slice(0, RULES.maxWorks);
-  }
-  return list;
+  const byVotes = (a, b) => b.votes - a.votes;
+  const all = [...byKey.values()];
+  const main = all.filter((w) => !w.minor).sort(byVotes).slice(0, RULES.maxWorks);
+  const minor = all.filter((w) => w.minor).sort(byVotes).slice(0, RULES.maxMinor);
+  return [...main, ...minor];
 }
 
 export function pickLanes(kind, credits, rootId) {
@@ -281,6 +283,7 @@ export async function buildProfile({ person, combined, fetchers, onProgress }) {
       works.push({
         id: w.id,
         kind: w.kind === 'tv' ? 'tv' : 'film',
+        minor: w.minor,
         title: w.title,
         d,
         poster: w.poster,
