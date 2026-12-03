@@ -72,14 +72,12 @@ button { font: inherit; color: inherit; cursor: pointer; }
 /* closest collaborators strip. Hover changes only colours (border is always 1px) so nothing shifts. */
 .cc-wrap { margin-bottom: 10px; padding: 10px 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
 .cc-title { font-size: 11px; text-transform: uppercase; letter-spacing: .1em; color: var(--mut); margin-bottom: 6px; }
-.cc-rows { display: flex; flex-wrap: wrap; gap: 6px 28px; }
-.cc-row { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
-.cc-lab { font-size: 11px; text-transform: uppercase; letter-spacing: .1em; color: var(--mut); margin-right: 4px; }
-.cc { display: flex; align-items: center; gap: 8px; padding: 3px 8px 3px 3px; background: none; border: 1px solid transparent; border-radius: 8px; text-align: left; }
+.cc-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 300px)); grid-template-rows: repeat(2, 44px); grid-auto-flow: column; gap: 4px 24px; }
+.cc { min-width: 0; display: flex; align-items: center; gap: 8px; padding: 3px 8px 3px 3px; background: none; border: 1px solid transparent; border-radius: 8px; text-align: left; }
 .cc:hover, .cc:focus-visible { background: #1c1c23; border-color: var(--line); outline: none; }
-.cc-t { display: flex; flex-direction: column; }
+.cc-t { display: flex; flex-direction: column; min-width: 0; }
 .cc-name { font-size: 13px; line-height: 1.2; }
-.cc-meta { font-size: 12px; color: var(--mut); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.cc-meta { font-size: 12px; color: var(--mut); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
 
 /* overview */
 .ov { position: relative; height: 44px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; margin-bottom: 10px; cursor: grab; touch-action: none; user-select: none; overflow: hidden; }

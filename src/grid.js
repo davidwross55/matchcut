@@ -270,25 +270,29 @@ export function draw(ui, profile, opts) {
   sc.replaceChildren(grid);
   card.style.display = 'none';
 
-  /* ---- closest collaborators strip (brushes the grid on hover) ---- */
+  /* ---- closest collaborators strip: 3x2 grid, column 1 = director over cinematographer, columns 2-3 = four co-stars.
+     Slots fill column by column; an empty slot keeps its space. Hover rings the person's appearances in the grid. ---- */
   strip.replaceChildren();
   const ccRows = closestCollaborators(profile, vis);
-  strip.hidden = !ccRows.length;
-  if (ccRows.length) {
-    const body = el('div', 'cc-rows');
+  strip.hidden = !ccRows.some((r) => r.people.length);
+  if (!strip.hidden) {
+    const body = el('div', 'cc-grid');
     ccRows.forEach((r) => {
-      const rowEl = el('div', 'cc-row');
-      rowEl.append(el('div', 'cc-lab', r.label));
-      r.people.forEach((p) => {
+      for (let i = 0; i < r.n; i++) {
+        const p = r.people[i];
+        if (!p) {
+          body.append(el('div', 'cc-empty'));
+          continue;
+        }
         const b = el('button', 'cc');
         b.type = 'button';
         const years = p.first === p.last ? String(p.first) : p.first + '–' + p.last;
         const t = el('span', 'cc-t');
-        t.append(el('span', 'cc-name', p.name), el('span', 'cc-meta', p.projects + ' projects · ' + years));
+        t.append(el('span', 'cc-name', p.name), el('span', 'cc-meta', r.label + ' · ' + p.projects + ' projects · ' + years));
         b.append(avatar(p.name, p.photo, false), t);
         const on = () => {
           card.style.display = 'none';
-          hiPerson(p.id, null);
+          hiPerson(p.id, null, false);
           st.textContent = p.name + ' · ' + p.projects + ' projects with ' + profile.name + ' · ' + years;
         };
         b.onmouseenter = on;
@@ -296,9 +300,8 @@ export function draw(ui, profile, opts) {
         b.onmouseleave = clear;
         b.onblur = clear;
         b.onclick = () => onOpen(p.id, p.name);
-        rowEl.append(b);
-      });
-      body.append(rowEl);
+        body.append(b);
+      }
     });
     strip.append(el('div', 'cc-title', 'Closest collaborators'), body);
   }
@@ -308,15 +311,15 @@ export function draw(ui, profile, opts) {
     card.style.display = 'none';
     st.textContent = hint;
   }
-  function hiPerson(pid, hoverWid) {
+  function hiPerson(pid, hoverWid, dim = true) {
     const key = String(pid);
     const wids = new Set(appsOf(pid).map((a) => a.wid));
     sc.querySelectorAll('.pp').forEach((n) => {
       const same = n.dataset.pid === key;
-      n.classList.toggle('dim', !same);
+      n.classList.toggle('dim', dim && !same);
       n.classList.toggle('ring', same && n.dataset.wid !== hoverWid);
     });
-    sc.querySelectorAll('.hd').forEach((n) => n.classList.toggle('dim', !wids.has(n.dataset.wid)));
+    sc.querySelectorAll('.hd').forEach((n) => n.classList.toggle('dim', dim && !wids.has(n.dataset.wid)));
   }
   function hiFilm(wid) {
     sc.querySelectorAll('.pp').forEach((n) => n.classList.toggle('dim', n.dataset.wid !== wid));

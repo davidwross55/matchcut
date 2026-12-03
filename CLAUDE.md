@@ -56,10 +56,13 @@ Without `VITE_TMDB_TOKEN` in `.env`, the app runs in **demo mode** using hand-en
 - **Repeat collaborators** (2+ shared projects) get a purple ring whose stroke grows with the count (`--ring-2`, `--ring-3`, `--ring-4` in `:root`: 2px, 3.5px and 5px for 4+). A count badge sits bottom-right. The hover and bridge outlines are white and sit outside the ring (`outline-offset` follows `--ring-w`), so they never look like a collaborator ring.
 - Missing images fall back to initials on a tint chosen by a deterministic hash of the name.
 - **Trail and bridges:** when you arrive from a previous person, works you share with them get a ringed poster. "Bridge" people (worked with both, but not on a shared work) are dotted and listed in a chip.
-- **Closest collaborators strip** sits above the minimap. Its rows are Directors (top 1), Cinematography (1), Music (1) and Co-stars (3), with "Starring" for non-actor roots.
+- **Closest collaborators strip** sits above the minimap. It is a fixed 3×2 grid:
+  - Column 1 holds the director (top) and the cinematographer (below). Columns 2 and 3 hold four co-stars, two per column (labelled "Starring" for non-actor roots). There is no music slot.
+  - Each entry shows its role in the meta line ("Director · 3 projects · 2008–2012").
   - A person qualifies with 2+ distinct projects in that role. Ranking is by project count, then by span of years.
-  - The strip respects the TV toggle. Rows with nobody qualifying are omitted. The logic lives in `closestCollaborators` in `model.js`.
-  - Hovering an entry reuses `hiPerson(pid, null)`, ringing every appearance and dimming the rest. Clicking opens the profile. Hover changes only colours, never size, so the layout never shifts.
+  - An empty slot keeps its space, so the grid never collapses. The whole strip hides only when every slot is empty.
+  - The strip respects type visibility. The logic lives in `closestCollaborators` in `model.js`, which always returns the dir, dp and cast rows.
+  - Hovering an entry rings every appearance of that person in the grid without dimming anything. Clicking opens the profile. Hover changes only colours, never size, so the layout never shifts.
 - **"Produced by" lane** is always the last lane. It shows one text chip per work (no logo yet): the first company in TMDB's `production_companies` order that is on the allowlist in `src/studios.js`. If none matches, the cell stays empty.
   - The allowlist ids were resolved via `/search/company`. Never guess ids; look them up.
   - On each profile load, the console logs how many films have no match and what TMDB listed for them, to help tune the list. Demo data has no companies, so the lane is hidden in demo mode.

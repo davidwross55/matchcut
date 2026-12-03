@@ -110,20 +110,21 @@ import { closestCollaborators } from '../src/model.js';
   const rows = closestCollaborators(prof, all);
   // Ann: saga + m4 + m5 = 3 projects. Long: 2 projects over 10y. Mid: 2 over 5y. Burst: 2 over 6y (saga 2000 → m5 2006).
   // Telly: 2 with TV. Saga Only: 3 films but 1 project -> not qualified.
+  assert.deepEqual(rows.map((r) => [r.key, r.n]), [['dir', 1], ['dp', 1], ['cast', 4]], 'director, cinematographer, four co-stars; no music row');
   const cast = row(rows, 'cast');
-  assert.equal(cast.label, 'Co-stars');
-  assert.deepEqual(cast.people.map((p) => p.name), ['Ann', 'Long', 'Burst'], 'ranked by projects, then span of years; top 3');
+  assert.equal(cast.label, 'Co-star');
+  assert.deepEqual(cast.people.map((p) => p.name), ['Ann', 'Long', 'Burst', 'Mid'], 'ranked by projects, then span of years; top 4');
   assert.deepEqual([cast.people[0].projects, cast.people[0].first, cast.people[0].last], [3, 2000, 2006]);
   assert.ok(!rows.flatMap((r) => r.people).some((p) => p.name === 'Saga Only'), 'one franchise is one project');
 
   const dirs = row(rows, 'dir');
-  assert.equal(dirs.label, 'Directors');
+  assert.equal(dirs.label, 'Director');
   assert.deepEqual(dirs.people.map((p) => [p.name, p.projects]), [['Dee', 2]], 'top 1 director; saga counts once');
   assert.equal(row(rows, 'dp').people[0].name, 'Cam', 'DP qualifies with the TV show visible');
-  assert.equal(row(rows, 'mu'), undefined, 'rows with nobody qualifying are omitted');
+  assert.equal(row(rows, 'mu'), undefined, 'music row removed');
 
   const rowsNoTv = closestCollaborators(prof, noTv);
-  assert.equal(row(rowsNoTv, 'dp'), undefined, 'hiding TV drops a collaborator who needed it to reach 2');
+  assert.deepEqual(row(rowsNoTv, 'dp').people, [], 'hiding TV drops a collaborator who needed it to reach 2; the empty slot row is still returned');
   assert.ok(!row(rowsNoTv, 'cast').people.some((p) => p.name === 'Telly'));
 
   const dirProf = indexProfile({ id: 100, name: 'Root', dept: 'Directing', photo: null, works });
