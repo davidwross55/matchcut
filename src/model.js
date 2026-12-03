@@ -1,0 +1,226 @@
+import { RULES } from './config.js';
+
+const DEPT_JOBS = {
+  Directing: ['Director'],
+  Writing: ['Screenplay', 'Writer', 'Story', 'Teleplay', 'Creator'],
+  Camera: ['Director of Photography'],
+  Sound: ['Original Music Composer', 'Music', 'Composer'],
+  Production: ['Producer', 'Executive Producer'],
+  Editing: ['Editor'],
+};
+const TV_SKIP_GENRES = [10767, 10763, 10764];
+const SELF = /\b(self|himself|herself|themselves|archive footage)\b/i;
+const WRITER_JOBS = ['Screenplay', 'Writer', 'Teleplay', 'Story', 'Creator'];
+const MUSIC_JOBS = ['Original Music Composer', 'Music', 'Composer'];
+const KEY_JOBS = ['Director', ...WRITER_JOBS, 'Director of Photography', ...MUSIC_JOBS];
+
+export function decYear(dateStr) {
+  if (!dateStr) return null;
+  const [y, m, d] = dateStr.split('-').map(Number);
+  return y + ((m || 1) - 1) / 12 + ((d || 1) - 1) / 365;
+}
+
+export function deptLabel(dept) {
+  return (
+    { Acting: 'Actor', Directing: 'Director', Writing: 'Writer', Camera: 'Cinematographer', Sound: 'Composer', Production: 'Producer', Editing: 'Editor' }[dept] ||
+    dept ||
+    'Film credits'
+  );
+}
+
+export function selectCredits(combined, dept) {
+  const byKey = new Map();
+  const put = (kind, c, role) => {
+    const id = (kind === 'tv' ? 't' : 'm') + c.id;
+    let w = byKey.get(id);
+    if (!w) {
+      w = {
+        id,
+        tmdbId: c.id,
+        kind,
+        title: c.title || c.name,
+        date: kind === 'tv' ? c.first_air_date : c.release_date,
+        poster: c.poster_path || null,
+        votes: c.vote_count || 0,
+        roles: [],
+        creditIds: [],
+      };
+      byKey.set(id, w);
+    }
+    if (role && !w.roles.includes(role)) w.roles.push(role);
+    if (c.credit_id) w.creditIds.push(c.credit_id);
+  };
+
+  const includeCast = !dept || dept === 'Acting';
+  if (includeCast) {
+    (combined.cast || []).forEach((c) => {
+      const kind = c.media_type === 'tv' ? 'tv' : 'movie';
+      if (SELF.test(c.character || '')) return;
+      if (kind === 'movie') {
+        if (!c.release_date || (c.vote_count || 0) < RULES.minVotesFilm) return;
+      } else {
+        if (!c.first_air_date) return;
+        if ((c.genre_ids || []).some((g) => TV_SKIP_GENRES.includes(g))) return;
+        if ((c.episode_count || 0) < RULES.minEpisodesTv) return;
+      }
+      put(kind, c, c.character ? 'as ' + c.character : 'Actor');
+    });
+  }
+
+  const jobs = DEPT_JOBS[dept] || [];
+  (combined.crew || []).forEach((c) => {
+    if (!jobs.includes(c.job)) return;
+    const kind = c.media_type === 'tv' ? 'tv' : 'movie';
+    if (kind === 'movie') {
+      if (!c.release_date || (c.vote_count || 0) < RULES.minVotesFilm) return;
+    } else {
+      if (!c.first_air_date) return;
+      if ((c.genre_ids || []).some((g) => TV_SKIP_GENRES.includes(g))) return;
+      if ((c.episode_count || 0) < RULES.minEpisodesTv) return;
+    }
+    put(kind, c, c.job);
+  });
+
+  let list = [...byKey.values()];
+  if (list.length > RULES.maxWorks) {
+    list = list.sort((a, b) => b.votes - a.votes).slice(0, RULES.maxWorks);
+  }
+  return list;
+}
+
+export function pickLanes(kind, credits, rootId) {
+  const person = (p, role) => ({ id: p.id, name: p.name, photo: p.profile_path || null, role });
+
+  let castList;
+  let crewList;
+  if (kind === 'tv') {
+    castList = (credits.cast || []).map((p) => ({
+      ...p,
+      role: p.roles && p.roles[0] && p.roles[0].character ? 'as ' + p.roles[0].character : 'Actor',
+    }));
+    crewList = (credits.crew || []).flatMap((p) => (p.jobs || []).map((j) => ({ ...p, job: j.job, eps: j.episode_count || 0 })));
+  } else {
+    castList = (credits.cast || []).map((p) => ({ ...p, role: p.character ? 'as ' + p.character : 'Actor' }));
+    crewList = (credits.crew || []).map((p) => ({ ...p, eps: 1 }));
+  }
+
+  const top = castList
+    .filter((p) => p.id !== rootId)
+    .slice(0, 12)
+    .sort((a, b) => (b.popularity || 0) - (a.popularity || 0))
+    .slice(0, RULES.castShown);
+
+  const pick = (jobs, n) => {
+    const seen = new Set();
+    return crewList
+      .filter((p) => p.id !== rootId && jobs.includes(p.job))
+      .sort((a, b) => jobs.indexOf(a.job) - jobs.indexOf(b.job) || (b.eps || 0) - (a.eps || 0))
+      .filter((p) => !seen.has(p.id) && seen.add(p.id))
+      .slice(0, n)
+      .map((p) => person(p, p.job));
+  };
+
+  const everyone = [];
+  castList.forEach((p) => everyone.push([p.id, p.name, p.profile_path || null, p.role]));
+  crewList
+    .filter((p) => KEY_JOBS.includes(p.job))
+    .forEach((p) => everyone.push([p.id, p.name, p.profile_path || null, p.job]));
+
+  return {
+    lanes: {
+      cast: top.map((p) => person(p, p.role)),
+      dir: pick(['Director'], 2),
+      wri: pick(WRITER_JOBS, 3),
+      dp: pick(['Director of Photography'], 1),
+      mu: pick(MUSIC_JOBS, 1),
+    },
+    everyone,
+  };
+}
+
+export function seasonsFromCredit(res, firstAirDate) {
+  const seasons = ((res && res.media && res.media.seasons) || [])
+    .filter((s) => s.air_date && s.season_number > 0)
+    .map((s) => ({ d: decYear(s.air_date), label: 'Season ' + s.season_number }));
+  if (seasons.length) return seasons.sort((a, b) => a.d - b.d);
+  return [{ d: decYear(firstAirDate), label: 'Series' }];
+}
+
+async function pool(items, n, fn) {
+  let i = 0;
+  const run = async () => {
+    while (i < items.length) {
+      const my = i++;
+      await fn(items[my]);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(n, items.length) }, run));
+}
+
+export function indexProfile(profile) {
+  const byPerson = new Map();
+  const people = new Map();
+  profile.works.forEach((w) => {
+    w.ppl.forEach(([id, name, photo, role]) => {
+      if (id === profile.id) return;
+      if (!people.has(id)) people.set(id, { name, photo });
+      const arr = byPerson.get(id) || [];
+      if (!arr.some((x) => x.wid === w.id)) arr.push({ wid: w.id, role });
+      byPerson.set(id, arr);
+    });
+  });
+  profile.byPerson = byPerson;
+  profile.people = people;
+  return profile;
+}
+
+export async function buildProfile({ person, combined, fetchers, onProgress }) {
+  const dept = person.known_for_department;
+  const sel = selectCredits(combined, dept);
+  const works = [];
+  let done = 0;
+
+  await pool(sel, RULES.concurrency, async (w) => {
+    try {
+      const credits = w.kind === 'tv' ? await fetchers.tvCredits(w.tmdbId) : await fetchers.movieCredits(w.tmdbId);
+      let seasons = null;
+      if (w.kind === 'tv') {
+        let res = null;
+        if (w.creditIds[0] && fetchers.tvCredit) {
+          try {
+            res = await fetchers.tvCredit(w.creditIds[0]);
+          } catch (e) {
+            res = null;
+          }
+        }
+        seasons = seasonsFromCredit(res, w.date);
+      }
+      const { lanes, everyone } = pickLanes(w.kind, credits, person.id);
+      const d = seasons ? seasons[0].d : decYear(w.date);
+      works.push({
+        id: w.id,
+        kind: w.kind === 'tv' ? 'tv' : 'film',
+        title: w.title,
+        d,
+        poster: w.poster,
+        role: w.roles.join(' · '),
+        seasons,
+        lanes,
+        ppl: everyone,
+      });
+    } catch (e) {
+      /* a failed film is skipped, the rest still render */
+    }
+    done += 1;
+    if (onProgress) onProgress(done, sel.length);
+  });
+
+  works.sort((a, b) => a.d - b.d);
+  return indexProfile({
+    id: person.id,
+    name: person.name,
+    dept,
+    photo: person.profile_path || null,
+    works,
+  });
+}
