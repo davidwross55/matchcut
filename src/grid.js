@@ -174,7 +174,10 @@ export function draw(ui, profile, opts) {
     n.dataset.wid = wid;
     const a = avatar(p.name, p.photo, square);
     const c = count(p.id);
-    if (c >= 2) a.appendChild(el('span', 'pip ' + (c >= 3 ? 'hi' : 'lo')));
+    if (c >= 2) {
+      a.classList.add('r' + Math.min(c, 4));
+      a.appendChild(el('span', 'pip', String(c)));
+    }
     n.append(a, el('div', 'nmx', p.name));
     return n;
   }

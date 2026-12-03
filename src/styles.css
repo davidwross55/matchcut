@@ -7,6 +7,12 @@
   --film: #8f88ea;
   --tv: #35b88f;
   --lab: 96px;
+  /* Repeat-collaborator ring: stroke by shared projects (2, 3, 4+). Hover ring must stay a clearly different colour. */
+  --ring-2: 2px;
+  --ring-3: 3.5px;
+  --ring-4: 5px;
+  --ring-collab: var(--film);
+  --ring-hover: #fff;
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--bg); color: var(--fg); font: 14px/1.35 system-ui, -apple-system, 'Segoe UI', sans-serif; }
@@ -110,14 +116,19 @@ button { font: inherit; color: inherit; cursor: pointer; }
 
 .pp { display: flex; align-items: center; gap: 8px; cursor: pointer; padding: 2px; border-radius: 8px; transition: opacity .12s; }
 .pp .nmx { font-size: 13px; line-height: 1.2; }
-.av { position: relative; width: 34px; height: 34px; border-radius: 50%; overflow: visible; flex: none; display: grid; place-items: center; font-size: 12px; font-weight: 600; background: #2a2a33; }
+.av { --ring-w: 0px; position: relative; width: 34px; height: 34px; border-radius: 50%; overflow: visible; flex: none; display: grid; place-items: center; font-size: 12px; font-weight: 600; background: #2a2a33; }
 .av.sq { border-radius: 8px; }
-.av img { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
-.pip { position: absolute; right: -2px; bottom: -2px; width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--film); background: var(--bg); }
-.pip.hi { background: var(--film); }
-.pp.bg .av { outline: 2px dotted #fff; outline-offset: 2px; }
+.av img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: inherit; } /* absolute so a portrait photo cannot stretch the avatar */
+.av.r2 { --ring-w: var(--ring-2); }
+.av.r3 { --ring-w: var(--ring-3); }
+.av.r4 { --ring-w: var(--ring-4); }
+.av.r2, .av.r3, .av.r4 { box-shadow: 0 0 0 var(--ring-w) var(--ring-collab); }
+/* count badge, bottom-right */
+.pip { position: absolute; z-index: 1; right: -6px; bottom: -6px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: var(--ring-collab); color: var(--bg); box-shadow: 0 0 0 2px var(--bg); font-size: 10px; font-weight: 700; line-height: 16px; text-align: center; font-variant-numeric: tabular-nums; }
+/* hover/bridge outlines sit outside the collaborator ring */
+.pp.bg .av { outline: 2px dotted var(--ring-hover); outline-offset: calc(var(--ring-w) + 2px); }
 .pp.dim, .hd.dim { opacity: .22; }
-.pp.ring .av { outline: 2px solid #fff; outline-offset: 2px; }
+.pp.ring .av { outline: 2px solid var(--ring-hover); outline-offset: calc(var(--ring-w) + 2px); }
 .pp:hover .nmx { text-decoration: underline; }
 .co { align-self: flex-start; font-size: 13px; line-height: 1.2; padding: 4px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); transition: opacity .12s; }
 

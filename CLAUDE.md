@@ -53,7 +53,7 @@ Without `VITE_TMDB_TOKEN` in `.env`, the app runs in **demo mode** using hand-en
 - Fixed column width (176px). Empty years become narrow gap columns, capped at 8 per gap.
 - Film and TV are colour-coded (`--film` purple, `--tv` green). TV is **hidden by default**, and a note shows how many TV credits are hidden.
 - Crew lanes (Camera, Music) are **off by default** and drawn as square avatars. People avatars are round.
-- Pips on an avatar mark repeat collaborators (≥2 works, stronger at ≥3).
+- **Repeat collaborators** (2+ shared projects) get a purple ring whose stroke grows with the count (`--ring-2`, `--ring-3`, `--ring-4` in `:root`: 2px, 3.5px and 5px for 4+). A count badge sits bottom-right. The hover and bridge outlines are white and sit outside the ring (`outline-offset` follows `--ring-w`), so they never look like a collaborator ring.
 - Missing images fall back to initials on a tint chosen by a deterministic hash of the name.
 - **Trail and bridges:** when you arrive from a previous person, works you share with them get a ringed poster. "Bridge" people (worked with both, but not on a shared work) are dotted and listed in a chip.
 - **Closest collaborators strip** sits above the minimap. Its rows are Directors (top 1), Cinematography (1), Music (1) and Co-stars (3), with "Starring" for non-actor roots.
