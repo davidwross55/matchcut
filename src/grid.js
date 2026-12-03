@@ -253,6 +253,17 @@ export function draw(ui, profile, opts) {
     );
   });
 
+  if (cols.some((c) => !c.gap && c.first && c.w.studio)) {
+    row(
+      'Produced by',
+      (cell, c) => {
+        if (c.first && c.w.studio) cell.appendChild(el('div', 'co', c.w.studio.name));
+      },
+      null,
+      true
+    );
+  }
+
   sc.replaceChildren(grid);
   card.style.display = 'none';
 

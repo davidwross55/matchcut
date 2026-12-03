@@ -19,6 +19,7 @@ Without `VITE_TMDB_TOKEN` in `.env`, the app runs in **demo mode** using hand-en
 | `src/grid.js` | DOM rendering of the timeline, hover/highlight, card, overview minimap |
 | `src/main.js` | Hash router (`#/`, `#/p/:id`), landing, profile page, trail, toggles |
 | `src/mock.js` | Demo data in the same profile shape as `buildProfile` returns |
+| `src/studios.js` | Allowlist of notable production companies (TMDB ids) and `pickStudio` |
 
 ## Design decisions (keep these unless asked to change them)
 
@@ -59,6 +60,9 @@ Without `VITE_TMDB_TOKEN` in `.env`, the app runs in **demo mode** using hand-en
   - A person qualifies with 2+ distinct projects in that role. Ranking is by project count, then by span of years.
   - The strip respects the TV toggle. Rows with nobody qualifying are omitted. The logic lives in `closestCollaborators` in `model.js`.
   - Hovering an entry reuses `hiPerson(pid, null)`, ringing every appearance and dimming the rest. Clicking opens the profile. Hover changes only colours, never size, so the layout never shifts.
+- **"Produced by" lane** is always the last lane. It shows one text chip per work (no logo yet): the first company in TMDB's `production_companies` order that is on the allowlist in `src/studios.js`. If none matches, the cell stays empty.
+  - The allowlist ids were resolved via `/search/company`. Never guess ids; look them up.
+  - On each profile load, the console logs how many films have no match and what TMDB listed for them, to help tune the list. Demo data has no companies, so the lane is hidden in demo mode.
 - The overview minimap is a draggable viewport over the full timeline.
 - A `state.token` counter cancels stale async renders when navigating.
 

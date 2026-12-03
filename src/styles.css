@@ -119,6 +119,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .pp.dim, .hd.dim { opacity: .22; }
 .pp.ring .av { outline: 2px solid #fff; outline-offset: 2px; }
 .pp:hover .nmx { text-decoration: underline; }
+.co { align-self: flex-start; font-size: 13px; line-height: 1.2; padding: 4px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); transition: opacity .12s; }
 
 /* hover card */
 .card { display: none; position: absolute; z-index: 20; width: 280px; background: #17171d; border: 1px solid #34343e; border-radius: 10px; padding: 12px; box-shadow: 0 16px 40px rgba(0,0,0,.6); pointer-events: none; }

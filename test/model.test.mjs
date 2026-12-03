@@ -131,3 +131,10 @@ import { closestCollaborators } from '../src/model.js';
 }
 
 console.log('strip tests passed');
+
+/* ---------- produced-by lane ---------- */
+import { pickStudio } from '../src/studios.js';
+assert.deepEqual(pickStudio([{ id: 491, name: 'Summit Entertainment' }, { id: 174, name: 'Warner Bros. Pictures' }, { id: 41077, name: 'A24' }]), { id: 174, name: 'Warner Bros. Pictures' }, 'first allowlisted company in TMDB order');
+assert.equal(pickStudio([{ id: 491, name: 'Summit Entertainment' }]), null);
+assert.equal(pickStudio(undefined), null);
+console.log('studio tests passed');

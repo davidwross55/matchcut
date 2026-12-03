@@ -36,8 +36,17 @@ export async function getProfile(id, onProgress) {
       },
     });
   }
+  logStudioGaps(prof);
   profiles.set(key, prof);
   return prof;
+}
+
+/* Dev aid for tuning src/studios.js: which films got no "Produced by" chip, and what TMDB listed for them. */
+function logStudioGaps(prof) {
+  const films = prof.works.filter((w) => w.kind === 'film');
+  const empty = films.filter((w) => !w.studio);
+  console.info('[studios] ' + prof.name + ': ' + empty.length + ' of ' + films.length + ' films have no notable producer');
+  if (empty.length) console.table(empty.map((w) => ({ film: w.title, companies: (w.companies || []).map((c) => c.id + ' ' + c.name).join(', ') })));
 }
 
 export function cachedProfile(id) {

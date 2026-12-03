@@ -1,4 +1,5 @@
 import { RULES } from './config.js';
+import { pickStudio } from './studios.js';
 
 const DEPT_JOBS = {
   Directing: ['Director'],
@@ -168,6 +169,7 @@ export function indexProfile(profile) {
   const byPerson = new Map();
   const people = new Map();
   profile.works.forEach((w) => {
+    w.studio = pickStudio(w.companies);
     w.ppl.forEach(([id, name, photo, role]) => {
       if (id === profile.id) return;
       if (!people.has(id)) people.set(id, { name, photo });
