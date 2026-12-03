@@ -1,0 +1,92 @@
+# Match Cut
+
+A browser app for following one person's career film by film. A horizontal contact-sheet timeline shows their works, with lanes for co-stars, directors and writers (camera and music behind a Crew toggle). Hover a face to see their other films with this person; click it to open their page, which adds to a breadcrumb trail.
+
+## Commands
+- `npm run dev`: Vite dev server
+- `npm run build` / `npm run preview`
+- `npm test`: runs `node test/model.test.mjs` (plain `node:assert`, no test framework)
+
+Without `VITE_TMDB_TOKEN` in `.env`, the app runs in **demo mode** using hand-entered sample data (`src/mock.js`, Robert Pattinson and Elizabeth Debicki only).
+
+## Architecture
+| File | Role |
+|---|---|
+| `src/config.js` | Env (`TOKEN`, `BASE`, `DEMO`) and `RULES`, the tunable filtering knobs |
+| `src/tmdb.js` | `fetch` wrapper with a promise cache; Bearer header for `eyJ…` tokens, `api_key` param otherwise |
+| `src/data.js` | Facade: picks TMDB or mock; per-session profile cache (`cachedProfile`) |
+| `src/model.js` | Pure data shaping: credit selection, lane picking, seasons, `indexProfile` |
+| `src/grid.js` | DOM rendering of the timeline, hover/highlight, card, overview minimap |
+| `src/main.js` | Hash router (`#/`, `#/p/:id`), landing, profile page, trail, toggles |
+| `src/mock.js` | Demo data in the same profile shape as `buildProfile` returns |
+
+## Design decisions (keep these unless asked to change them)
+
+### Stack
+- **Vanilla JS + Vite, no framework, no runtime deps.** DOM is built with a small `el(tag, cls, txt)` helper and re-rendered wholesale (`replaceChildren`). Don't add React or other libraries without asking.
+- **Hash routing** (`#/p/<tmdbPersonId>`), so it works with static hosting.
+- `model.js` stays **DOM-free and testable in Node**. Inject network calls through `fetchers`, not by importing `tmdb.js`.
+
+### Data and filtering (`model.js`, `RULES`)
+- Which credits count depends on the person's `known_for_department`: actors get cast credits; other departments get crew credits for that department's key jobs (`DEPT_JOBS`).
+- Noise filters:
+  - Drop "Self"/"Himself"/"archive footage" roles.
+  - Drop talk, news and reality TV (genres 10767/10763/10764).
+  - Films need at least `minVotesFilm` votes; TV needs at least `minEpisodesTv` episodes.
+  - Cap at `maxWorks`, keeping the most-voted works.
+- Work IDs are prefixed (`m123` film, `t123` TV) because TMDB movie and TV IDs collide.
+- **Lanes per work:**
+  - `cast`: the top `castShown` by popularity, taken from the first 12 billed.
+  - `dir`: up to 2.
+  - `wri`: up to 3.
+  - `dp` and `mu`: 1 each.
+  - The root person is always excluded.
+- `ppl` on each work is the wider list (all cast plus key crew), used for "worked together" counts. The visible lanes are only a subset of it.
+- TV is shown **per season** (one column each, via `/credit/:id`) and falls back to a single "Series" column. Lanes appear only on the first season column.
+- Dates are **decimal years** (`decYear`) for ordering and spacing.
+- Fetching runs in a bounded pool (`RULES.concurrency`). **A failed work is skipped silently** so one bad request doesn't sink the page.
+
+### Timeline UI (`grid.js`)
+- Fixed column width (176px). Empty years become narrow gap columns, capped at 8 per gap.
+- Film and TV are colour-coded (`--film` purple, `--tv` green). TV is **hidden by default**, and a note shows how many TV credits are hidden.
+- Crew lanes (Camera, Music) are **off by default** and drawn as square avatars. People avatars are round.
+- Pips on an avatar mark repeat collaborators (≥2 works, stronger at ≥3).
+- Missing images fall back to initials on a tint chosen by a deterministic hash of the name.
+- **Trail and bridges:** when you arrive from a previous person, works you share with them get a ringed poster. "Bridge" people (worked with both, but not on a shared work) are dotted and listed in a chip.
+- The overview minimap is a draggable viewport over the full timeline.
+- A `state.token` counter cancels stale async renders when navigating.
+
+### Visual style
+- Dark theme only, using CSS custom properties in `:root` (`styles.css`).
+- System font stack.
+- Dense, contact-sheet aesthetic.
+
+### TMDB obligations and security
+- Keep the TMDB attribution footer. **TODO:** add TMDB's official logo per their guidelines.
+- `VITE_TMDB_TOKEN` is bundled into the client. That's acceptable for local use only. Before deploying, put a proxy in front of TMDB and set `VITE_TMDB_BASE`.
+- Never commit `.env`.
+
+## Decisions and rejected ideas
+
+### Decided
+- **Names are always visible.** A compact mode was rejected as too abstract.
+- **People are shown by their faces by default.** Crew without photos get rounded squares.
+  - *Code currently differs:* `grid.js` draws every crew-lane avatar as a rounded square (`.av.sq`), photo or not.
+- **Titles wrap and are never rotated.**
+- **Films always show.** Relevance only decides which co-stars appear.
+  - *Code currently differs:* `selectCredits` drops films under `RULES.minVotesFilm` votes and caps the list at `RULES.maxWorks` (see "Data and filtering" above).
+
+### Rejected (don't propose again)
+- **Star icons for repeat collaborators.** They clash with Letterboxd's rating stars. Use the existing pips instead.
+- **Visual markers for "pivot" films.**
+
+### Parked for later (not now, but not ruled out)
+- A **"rising" score** combining TMDB popularity with Wikipedia pageviews.
+- The **path-finding quiz**.
+- A **ratings layer**.
+- **Community features.**
+
+## Known gaps
+- Not yet verified against live TMDB responses.
+- Demo data was entered by hand from memory and may be inaccurate.
+- Test coverage is minimal (`selectCredits` filters and `indexProfile` only).
