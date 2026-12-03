@@ -31,3 +31,7 @@ export async function searchPeople(q) {
   const d = await api('/search/person', { query: q, include_adult: 'false' });
   return d.results.slice(0, 8);
 }
+
+/* One call per work: details (collection, production companies) plus credits. */
+export const movieWithCredits = (id) => api('/movie/' + id, { append_to_response: 'credits' });
+export const tvWithCredits = (id) => api('/tv/' + id, { append_to_response: 'aggregate_credits' });

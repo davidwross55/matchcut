@@ -1,4 +1,5 @@
 import { img } from './tmdb.js';
+import { projectsWith } from './model.js';
 
 const TINTS = [
   'rgba(143,136,234,.30)',
@@ -74,10 +75,12 @@ export function draw(ui, profile, opts) {
   const laneOf = new Map();
   const isActor = profile.dept === 'Acting' || !profile.dept;
 
-  const count = (pid) => {
-    const a = profile.byPerson.get(pid);
-    return a ? new Set(a.filter((x) => vis.has(x.wid)).map((x) => x.wid)).size : 0;
+  const projCache = new Map();
+  const projects = (pid) => {
+    if (!projCache.has(pid)) projCache.set(pid, projectsWith(profile, pid, vis));
+    return projCache.get(pid);
   };
+  const count = (pid) => projects(pid).length;
   const appsOf = (pid) => (profile.byPerson.get(pid) || []).filter((x) => vis.has(x.wid));
 
   works.forEach((w) => {
@@ -276,8 +279,10 @@ export function draw(ui, profile, opts) {
     const pid = keyOf.get(node.dataset.pid);
     const wid = node.dataset.wid;
     const info = profile.people.get(pid) || { name: node.querySelector('.nmx').textContent, photo: null };
-    const apps = appsOf(pid);
-    const here = apps.find((a) => a.wid === wid);
+    const here = appsOf(pid).find((a) => a.wid === wid);
+    const groups = projects(pid);
+    const n = groups.length;
+    const films = groups.reduce((s, g) => s + g.apps.length, 0);
     card.replaceChildren();
     const head = el('div', 'ch-head');
     const t = el('div');
@@ -287,10 +292,16 @@ export function draw(ui, profile, opts) {
     head.append(avatar(info.name, info.photo, false, 46), t);
     card.append(head);
     const sec = el('div', 'ch-sec');
-    sec.append(el('div', 'ch-lab', apps.length > 1 ? 'Together in ' + apps.length + ' films' : 'Only one film with ' + profile.name));
-    if (apps.length > 1) {
-      apps.slice(0, 8).forEach((a) => sec.append(el('div', 'ch-line', titleOf.get(a.wid) + ' (' + yearOf.get(a.wid) + ')' + (a.role ? ' · ' + a.role : ''))));
-      if (apps.length > 8) sec.append(el('div', 'ch-line mut', '+' + (apps.length - 8) + ' more'));
+    sec.append(el('div', 'ch-lab', n > 1 || films > 1 ? n + (n === 1 ? ' project' : ' projects') + ' together' : 'Only one film with ' + profile.name));
+    if (n > 1 || films > 1) {
+      groups.slice(0, 8).forEach((g) => {
+        if (g.isCollection && g.apps.length > 1) sec.append(el('div', 'ch-line', g.name + ' · ' + g.apps.length + ' films'));
+        else {
+          const a = g.apps[0];
+          sec.append(el('div', 'ch-line', titleOf.get(a.wid) + ' (' + yearOf.get(a.wid) + ')' + (a.role ? ' · ' + a.role : '')));
+        }
+      });
+      if (n > 8) sec.append(el('div', 'ch-line mut', '+' + (n - 8) + ' more'));
     }
     card.append(sec, el('div', 'ch-hint', 'Click to open their page'));
     const a = wr.getBoundingClientRect();
@@ -298,7 +309,7 @@ export function draw(ui, profile, opts) {
     card.style.display = 'block';
     card.style.left = Math.max(0, Math.min(b.left - a.left + 20, a.width - 290)) + 'px';
     card.style.top = b.bottom - a.top + 6 + 'px';
-    st.textContent = info.name + ' · ' + (apps.length > 1 ? apps.length + ' films with ' + profile.name : '1 film with ' + profile.name);
+    st.textContent = info.name + ' · ' + n + (n === 1 ? ' project' : ' projects') + ' with ' + profile.name;
   }
 
   let curPP = null;

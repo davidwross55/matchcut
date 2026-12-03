@@ -43,6 +43,8 @@ Without `VITE_TMDB_TOKEN` in `.env`, the app runs in **demo mode** using hand-en
   - The root person is always excluded.
 - `ppl` on each work is the wider list (all cast plus key crew), used for "worked together" counts. The visible lanes are only a subset of it.
 - TV is shown **per season** (one column each, via `/credit/:id`) and falls back to a single "Series" column. Lanes appear only on the first season column.
+- **One request per work:** `/movie/{id}?append_to_response=credits` and `/tv/{id}?append_to_response=aggregate_credits`. Each work carries `collection` (`{id, name}` or null; TV never has one) and `companies` (`[{id, name}]`).
+- **Collaborations count projects, not films.** `projectKey(work)` is `"c" + collection.id` for a franchise film, otherwise the work id. `projectsWith(profile, pid, vis)` groups a person's shared works into projects. It drives the count badge, the hover card ("N projects together", with franchises on one line, e.g. "Twilight · 5 films") and the status line. Collection names are shown without the trailing " Collection".
 - Dates are **decimal years** (`decYear`) for ordering and spacing.
 - Fetching runs in a bounded pool (`RULES.concurrency`). **A failed work is skipped silently** so one bad request doesn't sink the page.
 

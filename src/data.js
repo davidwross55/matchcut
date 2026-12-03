@@ -30,8 +30,8 @@ export async function getProfile(id, onProgress) {
       combined,
       onProgress,
       fetchers: {
-        movieCredits: (i) => T.api('/movie/' + i + '/credits'),
-        tvCredits: (i) => T.api('/tv/' + i + '/aggregate_credits'),
+        movie: T.movieWithCredits,
+        tv: T.tvWithCredits,
         tvCredit: (c) => T.api('/credit/' + c),
       },
     });

@@ -54,6 +54,18 @@ const RAW = {
   },
 };
 
+/* TMDB collection ids (looked up via the API) for the demo films that belong to one. */
+const COLL = {
+  gof: [1241, 'Harry Potter Collection'],
+  tw: [33514, 'Twilight Collection'],
+  newmoon: [33514, 'Twilight Collection'],
+  ecl: [33514, 'Twilight Collection'],
+  bd1: [33514, 'Twilight Collection'],
+  bd2: [33514, 'Twilight Collection'],
+  bat: [948485, 'The Batman Collection'],
+  gotg2: [284433, 'Guardians of the Galaxy Collection'],
+};
+
 function build(id) {
   const raw = RAW[id];
   const P = (name, role) => ({ id: slug(name), name, photo: null, role });
@@ -74,6 +86,8 @@ function build(id) {
       title: w.title,
       d: w.d,
       poster: null,
+      collection: COLL[w.id] ? { id: COLL[w.id][0], name: COLL[w.id][1] } : null,
+      companies: [],
       role: w.ch ? (w.ch.startsWith('as ') ? w.ch : 'as ' + w.ch) : '',
       seasons: w.seasons ? w.seasons.map(([d, label]) => ({ d, label })) : null,
       lanes,

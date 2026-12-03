@@ -157,6 +157,13 @@ async function pool(items, n, fn) {
   await Promise.all(Array.from({ length: Math.min(n, items.length) }, run));
 }
 
+/* A film in a TMDB collection (franchise) counts as part of one project; everything else is its own project. */
+export function projectKey(work) {
+  return work.collection ? 'c' + work.collection.id : work.id;
+}
+
+export const collectionLabel = (name) => String(name || '').replace(/\s+Collection$/i, '');
+
 export function indexProfile(profile) {
   const byPerson = new Map();
   const people = new Map();
@@ -165,13 +172,47 @@ export function indexProfile(profile) {
       if (id === profile.id) return;
       if (!people.has(id)) people.set(id, { name, photo });
       const arr = byPerson.get(id) || [];
-      if (!arr.some((x) => x.wid === w.id)) arr.push({ wid: w.id, role });
+      const hit = arr.find((x) => x.wid === w.id);
+      if (hit) {
+        if (!hit.roles.includes(role)) hit.roles.push(role);
+      } else arr.push({ wid: w.id, role, roles: [role] });
       byPerson.set(id, arr);
     });
   });
   profile.byPerson = byPerson;
   profile.people = people;
+  profile.workById = new Map(profile.works.map((w) => [w.id, w]));
   return profile;
+}
+
+/*
+ * The distinct projects a person shares with the profile's root, oldest first.
+ * vis: optional Set of visible work ids (e.g. TV hidden). keep: optional filter on each appearance.
+ * Each group: { key, name, isCollection, apps: [{ wid, role, roles, work }], first, last } (years).
+ */
+export function projectsWith(profile, pid, vis, keep) {
+  const groups = new Map();
+  (profile.byPerson.get(pid) || []).forEach((a) => {
+    if (vis && !vis.has(a.wid)) return;
+    if (keep && !keep(a)) return;
+    const w = profile.workById.get(a.wid);
+    if (!w) return;
+    const key = projectKey(w);
+    let g = groups.get(key);
+    if (!g) {
+      g = { key, name: w.collection ? collectionLabel(w.collection.name) : w.title, isCollection: !!w.collection, apps: [] };
+      groups.set(key, g);
+    }
+    g.apps.push({ ...a, work: w });
+  });
+  return [...groups.values()]
+    .map((g) => {
+      g.apps.sort((x, y) => x.work.d - y.work.d);
+      g.first = Math.floor(g.apps[0].work.d);
+      g.last = Math.floor(g.apps[g.apps.length - 1].work.d);
+      return g;
+    })
+    .sort((a, b) => a.apps[0].work.d - b.apps[0].work.d);
 }
 
 export async function buildProfile({ person, combined, fetchers, onProgress }) {
@@ -182,7 +223,9 @@ export async function buildProfile({ person, combined, fetchers, onProgress }) {
 
   await pool(sel, RULES.concurrency, async (w) => {
     try {
-      const credits = w.kind === 'tv' ? await fetchers.tvCredits(w.tmdbId) : await fetchers.movieCredits(w.tmdbId);
+      const details = w.kind === 'tv' ? await fetchers.tv(w.tmdbId) : await fetchers.movie(w.tmdbId);
+      const credits = (w.kind === 'tv' ? details.aggregate_credits : details.credits) || {};
+      const coll = w.kind === 'movie' && details.belongs_to_collection;
       let seasons = null;
       if (w.kind === 'tv') {
         let res = null;
@@ -204,6 +247,8 @@ export async function buildProfile({ person, combined, fetchers, onProgress }) {
         d,
         poster: w.poster,
         role: w.roles.join(' · '),
+        collection: coll ? { id: coll.id, name: coll.name } : null,
+        companies: (details.production_companies || []).map((c) => ({ id: c.id, name: c.name })),
         seasons,
         lanes,
         ppl: everyone,
