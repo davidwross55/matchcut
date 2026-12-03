@@ -149,3 +149,33 @@ assert.deepEqual(pickStudio([{ id: 491, name: 'Summit Entertainment' }, { id: 17
 assert.equal(pickStudio([{ id: 491, name: 'Summit Entertainment' }]), null);
 assert.equal(pickStudio(undefined), null);
 console.log('studio tests passed');
+
+/* ---------- hero facts: age and project count ---------- */
+import { lifeSpan, projectCount } from '../src/model.js';
+{
+  const today = new Date(2026, 11, 3); // 3 Dec 2026, local time
+  assert.deepEqual(lifeSpan('1986-05-13', null, today), { label: 'Age', value: '40' }, 'living, birthday already passed this year');
+  assert.deepEqual(lifeSpan('1949-12-12', null, today), { label: 'Age', value: '76' }, 'living, birthday later this month');
+  assert.deepEqual(lifeSpan('1980-12-03', null, today), { label: 'Age', value: '46' }, 'living, birthday today');
+  assert.deepEqual(lifeSpan('1951-03-10', '2023-06-01', today), { label: 'Lived', value: '1951–2023 (72)' }, 'deceased after birthday');
+  assert.deepEqual(lifeSpan('1951-09-10', '2023-06-01', today), { label: 'Lived', value: '1951–2023 (71)' }, 'deceased before birthday that year');
+  assert.equal(lifeSpan(null, null, today), null, 'no birthday -> omitted');
+  assert.equal(lifeSpan('', '2020-01-01', today), null, 'deathday without birthday -> omitted');
+  assert.equal(lifeSpan('1970', null, today), null, 'malformed birthday -> omitted');
+  assert.deepEqual(lifeSpan('1960-01-01', 'garbage', today), { label: 'Age', value: '66' }, 'malformed deathday is ignored');
+
+  const coll = { id: 33514, name: 'Twilight Collection' };
+  const works = [
+    { id: 'm1', kind: 'film', collection: coll },
+    { id: 'm2', kind: 'film', collection: coll },
+    { id: 'm3', kind: 'film', collection: coll },
+    { id: 'm4', kind: 'film', collection: null },
+    { id: 'm5', kind: 'film', collection: null, minor: true },
+    { id: 't6', kind: 'tv', collection: null },
+    { id: 't7', kind: 'tv' },
+  ];
+  assert.equal(projectCount(works), 5, 'franchise counts once; minor film and both TV shows count');
+  assert.equal(projectCount(works.filter((w) => w.kind === 'tv')), 2, 'TV shows are each their own project');
+  assert.equal(projectCount([]), 0);
+}
+console.log('hero tests passed');

@@ -117,4 +117,4 @@ Without `VITE_TMDB_TOKEN` in `.env`, the app runs in **demo mode** using hand-en
 ## Known gaps
 - Not yet verified against live TMDB responses.
 - Demo data was entered by hand from memory and may be inaccurate.
-- Test coverage is minimal (`selectCredits` filters and `indexProfile` only).
+- Tests cover only the pure model code (`selectCredits`, `indexProfile`, projects, strip ranking, `pickStudio`, `lifeSpan`, `projectCount`). There are no DOM tests; UI checks so far were manual headless-Chrome runs.
