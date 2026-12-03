@@ -120,7 +120,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 /* count badge, bottom-right */
 .pip { position: absolute; z-index: 1; right: -6px; bottom: -6px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: var(--ring-collab); color: var(--bg); box-shadow: 0 0 0 2px var(--bg); font-size: 10px; font-weight: 700; line-height: 16px; text-align: center; font-variant-numeric: tabular-nums; }
 /* the hover outline sits outside the collaborator ring */
-.pp.dim, .hd.dim { opacity: .22; }
+.pp.dim, .hd.dim, .co.dim { opacity: .22; } /* film hover only */
 .pp.ring .av { outline: 2px solid var(--ring-hover); outline-offset: calc(var(--ring-w) + 2px); }
 .pp:hover .nmx { text-decoration: underline; }
 .co { align-self: flex-start; font-size: 13px; line-height: 1.2; padding: 4px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); transition: opacity .12s; }

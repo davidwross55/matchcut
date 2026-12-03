@@ -197,7 +197,10 @@ export function draw(ui, profile, opts) {
     row(
       'Produced by',
       (cell, c) => {
-        if (c.first && c.w.studio) cell.appendChild(el('div', 'co', c.w.studio.name));
+        if (!c.first || !c.w.studio) return;
+        const co = el('div', 'co', c.w.studio.name);
+        co.dataset.wid = c.w.id;
+        cell.appendChild(co);
       },
       null,
       true
@@ -229,7 +232,7 @@ export function draw(ui, profile, opts) {
         b.append(avatar(p.name, p.photo, false), t);
         const on = () => {
           card.style.display = 'none';
-          hiPerson(p.id, null, false);
+          hiPerson(p.id, null);
           st.textContent = p.name + ' · ' + p.projects + ' projects with ' + profile.name + ' · ' + years;
         };
         b.onmouseenter = on;
@@ -248,19 +251,14 @@ export function draw(ui, profile, opts) {
     card.style.display = 'none';
     st.textContent = hint;
   }
-  function hiPerson(pid, hoverWid, dim = true) {
+  /* Person hover: white ring on the person's appearances in other works (hoverWid excluded). Nothing fades. */
+  function hiPerson(pid, hoverWid) {
     const key = String(pid);
-    const wids = new Set(appsOf(pid).map((a) => a.wid));
-    sc.querySelectorAll('.pp').forEach((n) => {
-      const same = n.dataset.pid === key;
-      n.classList.toggle('dim', dim && !same);
-      n.classList.toggle('ring', same && n.dataset.wid !== hoverWid);
-    });
-    sc.querySelectorAll('.hd').forEach((n) => n.classList.toggle('dim', dim && !wids.has(n.dataset.wid)));
+    sc.querySelectorAll('.pp').forEach((n) => n.classList.toggle('ring', n.dataset.pid === key && n.dataset.wid !== hoverWid));
   }
+  /* Film hover (poster/title block) is the only hover that dims: every other column fades. */
   function hiFilm(wid) {
-    sc.querySelectorAll('.pp').forEach((n) => n.classList.toggle('dim', n.dataset.wid !== wid));
-    sc.querySelectorAll('.hd').forEach((n) => n.classList.toggle('dim', n.dataset.wid !== wid));
+    sc.querySelectorAll('[data-wid]').forEach((n) => n.classList.toggle('dim', n.dataset.wid !== wid));
   }
   function showCard(node) {
     const pid = keyOf.get(node.dataset.pid);

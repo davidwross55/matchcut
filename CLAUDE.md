@@ -67,6 +67,9 @@ Without `VITE_TMDB_TOKEN` in `.env`, the app runs in **demo mode** using hand-en
   - The allowlist ids were resolved via `/search/company`. Never guess ids; look them up.
   - On each profile load, the console logs how many films have no match and what TMDB listed for them, to help tune the list. Demo data has no companies, so the lane is hidden in demo mode.
 - The overview minimap is a draggable viewport over the full timeline.
+- **Hover is low-noise:**
+  - Hovering a person (in the grid or the strip) shows the card and a white ring on their appearances in *other* works. Nothing dims or fades.
+  - Only hovering a film's poster/title block dims the other columns: people, headers and studio chips, via `[data-wid]`.
 - A `state.token` counter cancels stale async renders when navigating.
 
 ### Visual style
