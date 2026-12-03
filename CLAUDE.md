@@ -5,7 +5,7 @@ A browser app for following one person's career film by film. A horizontal conta
 ## Commands
 - `npm run dev`: Vite dev server
 - `npm run build` / `npm run preview`
-- `npm test`: runs `node test/model.test.mjs` (plain `node:assert`, no test framework)
+- `npm test`: runs `test/model.test.mjs` and `test/proxy.test.mjs` (plain `node:assert`, no test framework; the proxy test stubs `fetch`)
 
 Without `VITE_TMDB_TOKEN` in `.env`, the app runs in **demo mode** using hand-entered sample data (`src/mock.js`, Robert Pattinson and Elizabeth Debicki only).
 
@@ -20,6 +20,8 @@ Without `VITE_TMDB_TOKEN` in `.env`, the app runs in **demo mode** using hand-en
 | `src/main.js` | Hash router (`#/`, `#/p/:id`), landing, profile page, trail, type-visibility state |
 | `src/mock.js` | Demo data in the same profile shape as `buildProfile` returns |
 | `src/studios.js` | Allowlist of notable production companies (TMDB ids) and `pickStudio` |
+| `api/tmdb.js` | Vercel Function: allowlisted GET proxy to TMDB, adds server-only `TMDB_TOKEN` |
+| `vercel.json` | Only the rewrite `/api/tmdb/:path*` → `/api/tmdb?path=:path*` |
 
 ## Design decisions (keep these unless asked to change them)
 
@@ -98,8 +100,14 @@ Without `VITE_TMDB_TOKEN` in `.env`, the app runs in **demo mode** using hand-en
 
 ### TMDB obligations and security
 - Keep the TMDB attribution footer. **TODO:** add TMDB's official logo per their guidelines.
-- `VITE_TMDB_TOKEN` is bundled into the client. That's acceptable for local use only. Before deploying, put a proxy in front of TMDB and set `VITE_TMDB_BASE`.
-- Never commit `.env`.
+- **Production uses the proxy:** `VITE_TMDB_BASE=/api/tmdb`, and `TMDB_TOKEN` is a server env var. With no browser token, `tmdb.js` sends no auth, and `DEMO` is off because a base is set.
+- `VITE_TMDB_TOKEN` is for local dev only. Any `VITE_` var is inlined into the bundle, so never set it on Vercel. Deploy steps are in `README.md`.
+- **Proxy format:**
+  - It is one function plus a rewrite, deliberately. Vercel documents that pattern; catch-all `api/.../[...path].js` files are not documented outside Next.js.
+  - The handler is a web-standard `export function GET(request)`. It reads `path` from the rewrite's query, or falls back to the URL pathname.
+  - Allowlisted prefixes are `person/`, `movie/`, `tv/`, `search/person`, `search/company`, `credit/` and `collection/`. Every path segment must match `[A-Za-z0-9_-]+`. Any other path is a 404.
+  - A client `api_key` is dropped. 2xx responses get `public, s-maxage=86400, stale-while-revalidate`; errors get `no-store`.
+- Never commit `.env`. `.vercelignore` keeps it out of CLI uploads, because the CLI doesn't read `.gitignore`.
 
 ## Decisions and rejected ideas
 

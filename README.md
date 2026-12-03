@@ -12,9 +12,27 @@ No token = demo mode (sample data for Robert Pattinson and Elizabeth Debicki).
 
 Other scripts: `npm run build`, `npm test`.
 
+## Deploy to Vercel (Hobby plan)
+In production the browser never sees a TMDB token. It calls `/api/tmdb/...`, and a Vercel Function (`api/tmdb.js`) adds the token server-side. `vercel.json` only holds the rewrite that routes `/api/tmdb/<path>` to that function. The Vite build itself is auto-detected.
+
+1. Push the repo to GitHub. Only committed files are deployed, and `.env` is gitignored.
+2. On vercel.com: **Add New… → Project**, then import the repo. Leave the detected settings: framework **Vite**, build `npm run build`, output `dist`.
+3. Under **Settings → Environment Variables**, for Production and Preview:
+   - `TMDB_TOKEN`: your TMDB **API Read Access Token** (the long one starting `eyJ`). It is server-side only.
+   - `VITE_TMDB_BASE` = `/api/tmdb`
+   - **Do not** set `VITE_TMDB_TOKEN` on Vercel. Anything prefixed `VITE_` is baked into the public JavaScript.
+4. Deploy, or redeploy after changing env vars, since `VITE_` values are read at build time. Then check:
+   - `https://<your-app>.vercel.app/api/tmdb/person/2440` returns JSON for Bill Nighy.
+   - `https://<your-app>.vercel.app/api/tmdb/account/1` returns 404.
+   - The page shows no yellow demo banner.
+
+To deploy from your machine instead: `npx vercel` (preview) or `npx vercel --prod`. The CLI uploads every file not listed in `.vercelignore` (it doesn't read `.gitignore`), and `.vercelignore` excludes `.env`.
+
+The proxy only forwards GET requests for `person/`, `movie/`, `tv/`, `search/person`, `search/company`, `credit/` and `collection/`; anything else is a 404. Successful responses are cached at Vercel's edge for a day (`s-maxage=86400, stale-while-revalidate`), which keeps TMDB traffic and function invocations low. The Hobby plan is for personal, non-commercial use.
+
 ## Notes
 - Tune filtering in `src/config.js` (`RULES`): min votes, min TV episodes, co-stars shown, max works.
-- A Vite env token ships to the browser. Fine for local use; before deploying, put a small proxy in front of TMDB and set `VITE_TMDB_BASE`.
+- Local dev (`npm run dev`) calls TMDB directly with `VITE_TMDB_TOKEN` from `.env`, which ships that token to your own browser only. Deployed builds use the proxy above instead.
 - TMDB requires attribution (text is in the footer). TODO: add their official logo per their guidelines.
 - Layout code: `src/grid.js`. Data shaping: `src/model.js`. API + cache: `src/tmdb.js`, `src/data.js`.
-- Not yet verified against live TMDB responses; demo data is hand-entered from memory.
+- Demo data is hand-entered from memory.

@@ -1,0 +1,7 @@
+# The Vercel CLI uploads everything not listed here (it does not read .gitignore).
+# Keep secrets and local artifacts out of CLI deploys.
+.env
+.env.*
+!.env.example
+node_modules
+dist
