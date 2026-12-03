@@ -81,3 +81,53 @@ assert.equal(projectKey({ id: 't7' }), 't7');
 }
 
 console.log('project tests passed');
+
+/* ---------- closest collaborators strip ---------- */
+import { closestCollaborators } from '../src/model.js';
+
+{
+  const saga = { id: 77, name: 'Saga Collection' };
+  const W = (id, d, ppl, extra = {}) => ({
+    id, kind: 'film', title: id, d, collection: null, companies: [], ppl,
+    lanes: { cast: [], dir: [], wri: [], dp: [], mu: [] }, ...extra,
+  });
+  const as = (id, name) => [id, name, null, 'as Someone'];
+  const dir = (id, name) => [id, name, null, 'Director'];
+  const works = [
+    W('m1', 2000, [as(1, 'Ann'), as(2, 'Burst'), as(4, 'Saga Only'), as(6, 'Long'), dir(20, 'Dee')], { collection: saga }),
+    W('m2', 2001, [as(1, 'Ann'), as(2, 'Burst'), as(4, 'Saga Only'), dir(20, 'Dee'), [21, 'Writer Wes', null, 'Writer']], { collection: saga }),
+    W('m3', 2002, [as(1, 'Ann'), as(4, 'Saga Only'), dir(20, 'Dee'), [21, 'Writer Wes', null, 'Writer']], { collection: saga }),
+    W('m4', 2005, [as(1, 'Ann'), as(3, 'Mid'), dir(22, 'Eve')]),
+    W('m5', 2006, [as(1, 'Ann'), as(2, 'Burst'), dir(20, 'Dee')]),
+    W('m6', 2010, [as(3, 'Mid'), as(6, 'Long'), as(8, 'Telly'), dir(22, 'Eve'), [23, 'Cam', null, 'Director of Photography']]),
+    W('t9', 2012, [as(8, 'Telly'), [23, 'Cam', null, 'Director of Photography']], { kind: 'tv' }),
+  ];
+  const prof = indexProfile({ id: 100, name: 'Root', dept: 'Acting', photo: null, works });
+  const all = new Set(works.map((w) => w.id));
+  const noTv = new Set(works.filter((w) => w.kind !== 'tv').map((w) => w.id));
+  const row = (rows, key) => rows.find((r) => r.key === key);
+
+  const rows = closestCollaborators(prof, all);
+  // Ann: saga + m4 + m5 = 3 projects. Long: 2 projects over 10y. Mid: 2 over 5y. Burst: 2 over 6y (saga 2000 → m5 2006).
+  // Telly: 2 with TV. Saga Only: 3 films but 1 project -> not qualified.
+  const cast = row(rows, 'cast');
+  assert.equal(cast.label, 'Co-stars');
+  assert.deepEqual(cast.people.map((p) => p.name), ['Ann', 'Long', 'Burst'], 'ranked by projects, then span of years; top 3');
+  assert.deepEqual([cast.people[0].projects, cast.people[0].first, cast.people[0].last], [3, 2000, 2006]);
+  assert.ok(!rows.flatMap((r) => r.people).some((p) => p.name === 'Saga Only'), 'one franchise is one project');
+
+  const dirs = row(rows, 'dir');
+  assert.equal(dirs.label, 'Directors');
+  assert.deepEqual(dirs.people.map((p) => [p.name, p.projects]), [['Dee', 2]], 'top 1 director; saga counts once');
+  assert.equal(row(rows, 'dp').people[0].name, 'Cam', 'DP qualifies with the TV show visible');
+  assert.equal(row(rows, 'mu'), undefined, 'rows with nobody qualifying are omitted');
+
+  const rowsNoTv = closestCollaborators(prof, noTv);
+  assert.equal(row(rowsNoTv, 'dp'), undefined, 'hiding TV drops a collaborator who needed it to reach 2');
+  assert.ok(!row(rowsNoTv, 'cast').people.some((p) => p.name === 'Telly'));
+
+  const dirProf = indexProfile({ id: 100, name: 'Root', dept: 'Directing', photo: null, works });
+  assert.equal(row(closestCollaborators(dirProf, all), 'cast').label, 'Starring', 'non-actor root labels the cast row Starring');
+}
+
+console.log('strip tests passed');

@@ -215,6 +215,42 @@ export function projectsWith(profile, pid, vis, keep) {
     .sort((a, b) => a.apps[0].work.d - b.apps[0].work.d);
 }
 
+/* Rows of the "Closest collaborators" strip: who to look for (by credited role) and how many to show. */
+const STRIP_ROWS = [
+  { key: 'dir', label: 'Directors', n: 1, has: (r) => r === 'Director' },
+  { key: 'dp', label: 'Cinematography', n: 1, has: (r) => r === 'Director of Photography' },
+  { key: 'mu', label: 'Music', n: 1, has: (r) => MUSIC_JOBS.includes(r) },
+  { key: 'cast', label: 'Co-stars', n: 3, has: (r) => !KEY_JOBS.includes(r) },
+];
+
+/*
+ * People who share at least 2 distinct projects with the root in that role, among visible works.
+ * Ranked by project count, then by span of years (a long collaboration beats a burst), then name.
+ * Returns only rows with someone in them: [{ key, label, people: [{ id, name, photo, projects, first, last }] }].
+ */
+export function closestCollaborators(profile, vis) {
+  const isActor = profile.dept === 'Acting' || !profile.dept;
+  return STRIP_ROWS.map((row) => {
+    const people = [];
+    profile.byPerson.forEach((apps, pid) => {
+      if (apps.length < 2) return;
+      const groups = projectsWith(profile, pid, vis, (a) => a.roles.some(row.has));
+      if (groups.length < 2) return;
+      const info = profile.people.get(pid) || {};
+      people.push({
+        id: pid,
+        name: info.name,
+        photo: info.photo || null,
+        projects: groups.length,
+        first: Math.min(...groups.map((g) => g.first)),
+        last: Math.max(...groups.map((g) => g.last)),
+      });
+    });
+    people.sort((a, b) => b.projects - a.projects || b.last - b.first - (a.last - a.first) || String(a.name).localeCompare(String(b.name)));
+    return { key: row.key, label: row.key === 'cast' && !isActor ? 'Starring' : row.label, people: people.slice(0, row.n) };
+  }).filter((r) => r.people.length);
+}
+
 export async function buildProfile({ person, combined, fetchers, onProgress }) {
   const dept = person.known_for_department;
   const sel = selectCredits(combined, dept);

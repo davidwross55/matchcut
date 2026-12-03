@@ -55,6 +55,10 @@ Without `VITE_TMDB_TOKEN` in `.env`, the app runs in **demo mode** using hand-en
 - Pips on an avatar mark repeat collaborators (≥2 works, stronger at ≥3).
 - Missing images fall back to initials on a tint chosen by a deterministic hash of the name.
 - **Trail and bridges:** when you arrive from a previous person, works you share with them get a ringed poster. "Bridge" people (worked with both, but not on a shared work) are dotted and listed in a chip.
+- **Closest collaborators strip** sits above the minimap. Its rows are Directors (top 1), Cinematography (1), Music (1) and Co-stars (3), with "Starring" for non-actor roots.
+  - A person qualifies with 2+ distinct projects in that role. Ranking is by project count, then by span of years.
+  - The strip respects the TV toggle. Rows with nobody qualifying are omitted. The logic lives in `closestCollaborators` in `model.js`.
+  - Hovering an entry reuses `hiPerson(pid, null)`, ringing every appearance and dimming the rest. Clicking opens the profile. Hover changes only colours, never size, so the layout never shifts.
 - The overview minimap is a draggable viewport over the full timeline.
 - A `state.token` counter cancels stale async renders when navigating.
 

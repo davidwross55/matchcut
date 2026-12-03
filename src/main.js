@@ -227,13 +227,16 @@ async function profilePage(id) {
   const vp = el('div', 'vp');
   ov.append(ovi, vp);
   const st = el('div', 'status', HINT);
-  main.append(bar2, ov, wr, st);
+  const strip = el('section', 'cc-wrap');
+  strip.hidden = true;
+  strip.setAttribute('aria-label', 'Closest collaborators');
+  main.append(strip, bar2, ov, wr, st);
 
   const prevEntry = state.trail[state.trail.length - 2];
   const prev = prevEntry ? cachedProfile(prevEntry.id) : null;
 
   function render() {
-    const r = draw({ sc, wr, ov, ovi, vp, card, st, chip }, profile, {
+    const r = draw({ sc, wr, ov, ovi, vp, card, st, chip, strip }, profile, {
       tv: state.tv,
       crew: state.crew,
       prev,

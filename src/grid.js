@@ -1,5 +1,5 @@
 import { img } from './tmdb.js';
-import { projectsWith } from './model.js';
+import { projectsWith, closestCollaborators } from './model.js';
 
 const TINTS = [
   'rgba(143,136,234,.30)',
@@ -64,7 +64,7 @@ function avatar(name, photo, square, size) {
 }
 
 export function draw(ui, profile, opts) {
-  const { sc, wr, ov, ovi, vp, card, st, chip } = ui;
+  const { sc, wr, ov, ovi, vp, card, st, chip, strip } = ui;
   const { tv, crew, prev, onOpen, hint } = opts;
 
   const works = profile.works.filter((w) => tv || w.kind !== 'tv');
@@ -255,6 +255,39 @@ export function draw(ui, profile, opts) {
 
   sc.replaceChildren(grid);
   card.style.display = 'none';
+
+  /* ---- closest collaborators strip (brushes the grid on hover) ---- */
+  strip.replaceChildren();
+  const ccRows = closestCollaborators(profile, vis);
+  strip.hidden = !ccRows.length;
+  if (ccRows.length) {
+    const body = el('div', 'cc-rows');
+    ccRows.forEach((r) => {
+      const rowEl = el('div', 'cc-row');
+      rowEl.append(el('div', 'cc-lab', r.label));
+      r.people.forEach((p) => {
+        const b = el('button', 'cc');
+        b.type = 'button';
+        const years = p.first === p.last ? String(p.first) : p.first + '–' + p.last;
+        const t = el('span', 'cc-t');
+        t.append(el('span', 'cc-name', p.name), el('span', 'cc-meta', p.projects + ' projects · ' + years));
+        b.append(avatar(p.name, p.photo, false), t);
+        const on = () => {
+          card.style.display = 'none';
+          hiPerson(p.id, null);
+          st.textContent = p.name + ' · ' + p.projects + ' projects with ' + profile.name + ' · ' + years;
+        };
+        b.onmouseenter = on;
+        b.onfocus = on;
+        b.onmouseleave = clear;
+        b.onblur = clear;
+        b.onclick = () => onOpen(p.id, p.name);
+        rowEl.append(b);
+      });
+      body.append(rowEl);
+    });
+    strip.append(el('div', 'cc-title', 'Closest collaborators'), body);
+  }
 
   function clear() {
     sc.querySelectorAll('.dim,.ring').forEach((n) => n.classList.remove('dim', 'ring'));
