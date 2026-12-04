@@ -2,7 +2,7 @@ import './styles.css';
 import { APP_NAME, DEMO } from './config.js';
 import { search, getProfile } from './data.js';
 import { img } from './tmdb.js';
-import { draw, hero } from './grid.js';
+import { draw, hero, stripFrame } from './grid.js';
 
 const app = document.getElementById('app');
 const HINT = 'Hover a face to see their other films with ' + 'this person · click to open their page';
@@ -227,21 +227,19 @@ function landing() {
 /* ---------- profile ---------- */
 async function profilePage(id) {
   const my = ++state.token;
-  app.replaceChildren();
-  const b = demoBanner();
-  if (b) app.append(b);
+  const frame = shell();
 
-  const head = el('header', 'hd2');
+  const nav = el('header', 'band pnav');
   const home = el('a', 'logo', APP_NAME);
   home.href = '#/';
   home.onclick = () => (state.trail = []);
   const { box } = searchBox('nav');
-  head.append(home, box);
-  app.append(head);
+  nav.append(home, box);
 
-  const crumbs = el('nav', 'crumbs');
-  const main = el('main', 'main');
-  app.append(crumbs, main, footer());
+  const crumbs = el('nav', 'band crumbs');
+  crumbs.setAttribute('aria-label', 'Trail');
+  const main = el('main', 'pmain');
+  frame.append(nav, crumbs, main, footer());
 
   const load = el('div', 'load');
   const lt = el('div', 'lt', 'Loading…');
@@ -276,11 +274,17 @@ async function profilePage(id) {
   if (at >= 0) state.trail = state.trail.slice(0, at + 1);
   else state.trail.push({ id: profile.id, name: profile.name });
 
-  crumbs.replaceChildren();
+  const homeCrumb = el('a', null, 'Home');
+  homeCrumb.href = '#/';
+  homeCrumb.onclick = () => (state.trail = []);
+  crumbs.replaceChildren(homeCrumb);
   state.trail.forEach((t, i) => {
-    if (i) crumbs.append(el('span', 'cs', '›'));
-    if (i === state.trail.length - 1) crumbs.append(el('span', 'cur', t.name));
-    else {
+    crumbs.append(el('span', 'cs', '/'));
+    if (i === state.trail.length - 1) {
+      const cur = el('span', 'cur', t.name);
+      cur.setAttribute('aria-current', 'page');
+      crumbs.append(cur);
+    } else {
       const a = el('a', null, t.name);
       a.href = '#/p/' + encodeURIComponent(t.id);
       crumbs.append(a);
@@ -288,29 +292,35 @@ async function profilePage(id) {
   });
 
   main.replaceChildren();
-  const key = el('div', 'key');
-  key.setAttribute('role', 'group');
-  key.setAttribute('aria-label', 'Show work types');
+  const strip = stripFrame();
 
-  const wr = el('div', 'wr');
-  const sc = el('div', 'sc');
-  const card = el('div', 'card');
-  wr.append(sc, card);
+  const tlHead = el('div', 'band tlh');
+  const range = el('span', 'tlr');
+  tlHead.append(el('h2', 'lab', 'Career timeline'), range);
 
+  const key = el('div', 'band key');
+
+  const ovBand = el('div', 'band ovb');
+  const ovCell = el('div', 'ovc');
   const ov = el('div', 'ov');
+  ov.setAttribute('aria-hidden', 'true');
   const ovi = el('div', 'ovi');
   const vp = el('div', 'vp');
   ov.append(ovi, vp);
-  const st = el('div', 'status', HINT);
-  const strip = el('section', 'cc-wrap');
-  strip.hidden = true;
-  strip.setAttribute('aria-label', 'Closest collaborators');
-  const top = el('div', 'top');
-  top.append(hero(profile), strip);
-  main.append(top, key, ov, wr, st);
+  ovCell.append(ov);
+  ovBand.append(el('div', 'ovl lab', 'Overview'), ovCell);
+
+  const wr = el('div', 'band wr');
+  const sc = el('div', 'sc');
+  const card = el('div', 'card');
+  wr.append(sc, card);
+  const st = el('div', 'band status', HINT);
+  st.setAttribute('aria-live', 'polite');
+
+  main.append(hero(profile, strip), tlHead, key, ovBand, wr, st);
 
   function render() {
-    draw({ sc, wr, ov, ovi, vp, card, st, strip, key }, profile, {
+    draw({ sc, wr, ov, ovi, vp, card, st, strip, key, range }, profile, {
       show: state.show,
       castExpanded: state.castExpanded,
       onToggleCast: () => {
