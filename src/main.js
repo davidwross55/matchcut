@@ -5,9 +5,15 @@ import { img } from './tmdb.js';
 import { draw, hero, stripFrame } from './grid.js';
 
 const app = document.getElementById('app');
-const HINT = 'Hover a face to see their other films with ' + 'this person · click to open their page';
-/* show: which work types are visible (key chips). TV and Minor start off. Crew lanes are always on. */
-const state = { trail: [], show: { film: true, tv: false, minor: false }, castExpanded: false, token: 0 };
+const HINT = 'Click a collaborator tile or a ringed face to see shared projects · click any other face to open their page';
+/* show: which work types are visible (key chips). Film and TV start on, Minor off. Crew lanes are always on.
+   order: 'chrono' or 'pop', mirrored in the hash as ?order=pop so it can be shared. */
+const state = { trail: [], show: { film: true, tv: true, minor: false }, castExpanded: false, order: 'chrono', token: 0 };
+/* Esc closes the drawer of the current profile page (set per page, cleared on the homepage). */
+let onEsc = null;
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && onEsc) onEsc(e);
+});
 
 const el = (tag, cls, txt) => {
   const e = document.createElement(tag);
@@ -22,8 +28,9 @@ const debounce = (fn, ms) => {
     t = setTimeout(() => fn(...a), ms);
   };
 };
+const href = (id) => '#/p/' + encodeURIComponent(id) + (state.order === 'pop' ? '?order=pop' : '');
 const go = (id) => {
-  location.hash = '#/p/' + encodeURIComponent(id);
+  location.hash = href(id);
 };
 
 const SVG = 'http://www.w3.org/2000/svg';
@@ -286,7 +293,7 @@ async function profilePage(id) {
       crumbs.append(cur);
     } else {
       const a = el('a', null, t.name);
-      a.href = '#/p/' + encodeURIComponent(t.id);
+      a.href = href(t.id);
       crumbs.append(a);
     }
   });
@@ -312,15 +319,72 @@ async function profilePage(id) {
 
   const wr = el('div', 'band wr');
   const sc = el('div', 'sc');
-  const card = el('div', 'card');
-  wr.append(sc, card);
+  wr.append(sc);
   const st = el('div', 'band status', HINT);
-  st.setAttribute('aria-live', 'polite');
+  const drawer = el('aside', 'drawer');
+  drawer.hidden = true;
+  drawer.setAttribute('role', 'region');
 
-  main.append(hero(profile, strip), tlHead, key, ovBand, wr, st);
+  main.append(hero(profile, strip), tlHead, key, ovBand, wr, st, drawer);
 
-  function render() {
-    draw({ sc, wr, ov, ovi, vp, card, st, strip, key, range }, profile, {
+  /* Pinned collaborator: { pid, label, origin: 'strip' | 'grid', wid }. One at a time. */
+  let pin = null;
+  let view = null;
+
+  /* Drawer geometry: left edge on the Crew/Cast line (x = 880 inside the frame), right edge on the frame's
+     right border, top on the line above the timeline's year row, bottom at the viewport (or the timeline's end). */
+  function placeDrawer() {
+    if (drawer.hidden) return;
+    const f = frame.getBoundingClientRect();
+    const w = wr.getBoundingClientRect();
+    const inner = f.left + 1;
+    const right = f.right - 1;
+    const left = Math.min(inner + 879, right - 320);
+    const top = Math.max(w.top - 1, 0);
+    const bottom = Math.min(innerHeight, w.bottom);
+    drawer.style.left = left + 'px';
+    drawer.style.width = right - left + 'px';
+    drawer.style.top = top + 'px';
+    drawer.style.height = Math.max(0, bottom - top) + 'px';
+    drawer.style.visibility = bottom - top < 120 ? 'hidden' : '';
+  }
+  function returnFocus(p) {
+    const t =
+      (p.origin === 'strip' && strip.querySelector('.cct[data-pid="' + p.pid + '"]')) ||
+      sc.querySelector('.pp[data-pid="' + p.pid + '"]' + (p.wid ? '[data-wid="' + p.wid + '"]' : '')) ||
+      strip.querySelector('.cct[data-pid="' + p.pid + '"]');
+    if (t) t.focus({ preventScroll: true });
+  }
+  function closePin() {
+    if (!pin) return;
+    const was = pin;
+    pin = null;
+    render();
+    returnFocus(was);
+  }
+  function setPin(p) {
+    if (pin && pin.pid === p.pid) return closePin();
+    pin = p;
+    render(true);
+    drawer.querySelector('.dr-x').focus({ preventScroll: true });
+  }
+  onEsc = () => closePin();
+
+  function render(scrollToPin) {
+    drawer.hidden = !pin;
+    placeDrawer();
+    view = draw({ sc, ov, ovi, vp, st, strip, key, range, drawer }, profile, {
+      pin,
+      scrollToPin,
+      onPin: setPin,
+      onClose: closePin,
+      order: state.order,
+      onOrder: (m) => {
+        state.order = m;
+        history.replaceState(null, '', href(profile.id));
+        render(true);
+      },
+      href,
       show: state.show,
       castExpanded: state.castExpanded,
       onToggleCast: () => {
@@ -337,12 +401,21 @@ async function profilePage(id) {
   }
   render();
   window.onresize = () => render();
+  window.onscroll = () => {
+    placeDrawer();
+    if (view && pin) view.updVp();
+  };
 }
 
 /* ---------- router ---------- */
 function route() {
-  const m = location.hash.match(/^#\/p\/(.+)$/);
-  if (m) profilePage(decodeURIComponent(m[1]));
+  const m = location.hash.match(/^#\/p\/([^?]+)(?:\?(.*))?$/);
+  onEsc = null;
+  window.onscroll = null;
+  if (m) {
+    state.order = new URLSearchParams(m[2] || '').get('order') === 'pop' ? 'pop' : 'chrono';
+    profilePage(decodeURIComponent(m[1]));
+  }
   else {
     state.trail = [];
     landing();

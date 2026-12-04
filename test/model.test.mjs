@@ -235,3 +235,36 @@ import { sideRoles, pickLanes, visibleCast } from '../src/model.js';
   }
 }
 console.log('slot and co-star tests passed');
+
+/* ---- popularity order and studio counts (addendum) ---- */
+{
+  const { popularityScores, studioCounts, selectCredits: sel } = await import('../src/model.js');
+  const picked = sel(combined, 'Acting').find((w) => w.id === 'm1');
+  assert.equal(picked.pop, 5, 'selectCredits keeps popularity');
+  const W = [
+    { id: 'm1', pop: 10, votes: 1, collection: { id: 7 } },
+    { id: 'm2', pop: 50, votes: 1, collection: { id: 7 } },
+    { id: 'm3', pop: 30, votes: 1, collection: null },
+    { id: 'm4', pop: null, votes: 900, collection: null },
+  ];
+  const sc = popularityScores(W);
+  assert.deepEqual(sc.get('m1'), { proj: 50, own: 10 }, 'franchise film ranks by the collection best');
+  assert.equal(sc.get('m2').proj, 50);
+  assert.equal(sc.get('m3').proj, 30);
+  assert.equal(sc.get('m4').own, 900, 'falls back to vote_count without popularity');
+  const order = [...W].sort((a, b) => sc.get(b.id).proj - sc.get(a.id).proj || sc.get(b.id).own - sc.get(a.id).own).map((w) => w.id);
+  assert.deepEqual(order, ['m4', 'm2', 'm1', 'm3'], 'franchise films stay adjacent');
+
+  const A24a = { id: 41077, name: 'A24' };
+  const A24b = { id: 293354, name: 'A24' };
+  const counts = studioCounts([
+    { id: 'm1', collection: null, studio: A24a },
+    { id: 'm2', collection: null, studio: A24b },
+    { id: 'm3', collection: { id: 9 }, studio: { id: 174, name: 'Warner Bros. Pictures' } },
+    { id: 'm4', collection: { id: 9 }, studio: { id: 17, name: 'Warner Bros. Entertainment' } },
+    { id: 'm5', collection: null, studio: null },
+  ]);
+  assert.equal(counts.get('A24'), 2, 'both A24 ids count as one studio');
+  assert.equal(counts.get('Warner Bros.'), 1, 'a franchise counts once');
+  console.log('popularity and studio count tests passed');
+}

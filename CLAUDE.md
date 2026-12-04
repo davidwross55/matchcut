@@ -1,6 +1,6 @@
 # Match Cut
 
-A browser app for following one person's career film by film. A horizontal contact-sheet timeline shows their works, with lanes for co-stars, directors, writers, camera, music and producing studio. Hover a face to see their other films with this person; click it to open their page, which adds to a breadcrumb trail.
+A browser app for following one person's career film by film. A horizontal contact-sheet timeline shows their works, with lanes for co-stars, directors, writers, camera, music and producing studio. Click a collaborator to open a drawer of your shared projects; click anyone else to open their page, which adds to a breadcrumb trail.
 
 ## Commands
 - `npm run dev`: Vite dev server
@@ -16,7 +16,7 @@ Without `VITE_TMDB_TOKEN` in `.env`, the app runs in **demo mode** using hand-en
 | `src/tmdb.js` | `fetch` wrapper with a promise cache; Bearer header for `eyJ…` tokens, `api_key` param otherwise |
 | `src/data.js` | Facade: picks TMDB or mock; per-session profile cache |
 | `src/model.js` | Pure data shaping: credit selection, lane picking, seasons, `indexProfile` |
-| `src/grid.js` | DOM rendering of the timeline, hover/highlight, card, overview minimap |
+| `src/grid.js` | DOM rendering of the hero, strip, key, timeline, overview minimap and the shared-projects drawer |
 | `src/main.js` | Hash router (`#/`, `#/p/:id`), landing, profile page, trail, type-visibility state |
 | `src/mock.js` | Demo data in the same profile shape as `buildProfile` returns |
 | `src/studios.js` | Allowlist of notable production companies (TMDB ids) and `pickStudio` |
@@ -48,24 +48,27 @@ Without `VITE_TMDB_TOKEN` in `.env`, the app runs in **demo mode** using hand-en
   - The root person is always excluded.
 - `ppl` on each work is the wider list (all cast plus key crew), used for "worked together" counts. The visible lanes are only a subset of it.
 - TV is shown **per season** (one column each, via `/credit/:id`) and falls back to a single "Series" column. Lanes appear only on the first season column.
-- **One request per work:** `/movie/{id}?append_to_response=credits` and `/tv/{id}?append_to_response=aggregate_credits`. Each work carries `collection` (`{id, name}` or null; TV never has one) and `companies` (`[{id, name}]`).
-- **Collaborations count projects, not films.** `projectKey(work)` is `"c" + collection.id` for a franchise film, otherwise the work id. `projectsWith(profile, pid, vis)` groups a person's shared works into projects. It drives the count badge, the hover card ("N projects together", with franchises on one line, e.g. "Twilight · 5 films") and the status line. Collection names are shown without the trailing " Collection".
+- **One request per work:** `/movie/{id}?append_to_response=credits` and `/tv/{id}?append_to_response=aggregate_credits`. Each work carries `collection` (`{id, name}` or null; TV never has one), `companies` (`[{id, name}]`), and `pop` / `votes` (TMDB popularity and vote_count from the details response, falling back to combined_credits) for the Popularity order.
+- **Collaborations count projects, not films.** `projectKey(work)` is `"c" + collection.id` for a franchise film, otherwise the work id. `projectsWith(profile, pid, vis)` groups a person's shared works into projects. It drives the count badge, the strip counts and the drawer rows (franchises on one row, e.g. "Twilight" with "Film · 2008–2012 · 5 films"). Collection names are shown without the trailing " Collection".
 - Dates are **decimal years** (`decYear`) for ordering and spacing.
 - Fetching runs in a bounded pool (`RULES.concurrency`). **A failed work is skipped silently** so one bad request doesn't sink the page.
 
 ### Timeline UI (`grid.js`)
 - **Grid system (design direction, Dec 2026): base unit 220px.** The sticky label column (`LAB_W`), the hero portrait panel and every film column (`COL_W`) are 220px, so the hero's vertical lines land on film column lines (x = 220, 660, 880 inside the frame). Verify with a measurement at 1440px after layout changes.
-  - Columns are uniform. **No spacer columns for empty years**: the year label shows only on the first column of each year, and time gaps read from the year labels and the overview.
+  - Columns are uniform. **No spacer columns for empty years.**
+- **Order** (key band, right side): a two-segment toggle, Chronological (default) or Popularity. `state.order`, mirrored in the hash as `#/p/<id>?order=pop` (default omitted) and carried by profile links. Changing it uses `history.replaceState`, so it doesn't reload the page or lose the pin.
+  - Chronological: the year label shows only on the first column of each year.
+  - Popularity: columns sorted by `popularityScores` (model.js): project score desc (a franchise ranks by its most popular film, so its films stay adjacent), then the film's own score, then date. Score = TMDB `popularity`, or `vote_count` when missing. The year row shows "#1 · 2022" on every column; overview ticks show "#1".
   - Every grid cell draws only its **right** border and each row its **top** border, so each line is drawn once and the label column's line matches the portrait panel's right edge (a left-border scheme is 1px off).
   - Lane labels: Project, Co-stars, Directed by, Written by, Cinematography, Music by, Produced by.
-- **The key is the filter.** A row of `aria-pressed` chips sits in the key band, above the overview: "Film n" (purple, on), "TV n" (teal, off by default) and "Minor n" (gray, off). Pressed = 1px border in the type colour and a filled square; off = `--chip-off` border and an outlined square. The right side is the ring legend: "Together in" with 2 / 3 / 4+ swatches.
+- **The key is the filter.** A row of `aria-pressed` chips sits in the key band, above the overview: "Film n" (purple) and "TV n" (teal) are on by default, "Minor n" (gray) is off. Pressed = 1px border in the type colour and a filled square; off = `--chip-off` border and an outlined square. The ring legend ("Together in" 2 / 3 / 4+) was removed; the right side is the Order toggle.
   - Each chip toggles that type's visibility. `typeOf(work)` in `grid.js` returns `film`, `tv` or `minor`, and minor columns and minimap blocks are drawn gray.
   - There are no header toggles, and no separate "N hidden" note: the counts live in the chips.
   - With every type off, the grid shows a "Nothing to show" status.
 - The cast lane is labelled "Co-stars" ("Starring" for non-actor roots). Under the label, a "Show more" / "Show fewer" text button (`aria-expanded`) toggles every column between 3 and 15. The state is `state.castExpanded` and persists across profile navigation. The button appears only when some column has more than 3 co-stars. (Collapsed was 5 for one round; 5 felt overwhelming, so it went back to 3.)
-- Crew lanes (Cinematography, Music) are **always on**. All headshots are round (44px), crew included; the square-avatar variant was dropped with the design direction because only headshots and ring swatches may be round.
+- Crew lanes (Cinematography, Music) are **always on**. All headshots are round (44px), crew included; the square-avatar variant was dropped with the design direction because only headshots and count badges may be round.
 - Co-star cells show the character ("as …") under the name in mono. Placeholder "Actor" roles show nothing.
-- **Repeat collaborators** (2+ shared projects) get a purple ring, drawn after a `--ring-gap` (2px) of background, whose stroke grows with the count (`--ring-2`, `--ring-3`, `--ring-4` in `:root`: 2px, 3.5px and 5px for 4+). A count badge sits bottom-right. The hover outline is white and sits outside the ring (`outline-offset` follows `--ring-w` + `--ring-gap`), so they never look like a collaborator ring.
+- **Repeat collaborators** (2+ shared projects) get one ring, the same for every count: a `--ring-gap` (2px) of background, then a `--ring-w` (1.5px) `--film` stroke (`.av.rep`). The count badge carries the number. The 2 / 3 / 4+ thickness tiers were removed.
 - Missing images fall back to initials on the gray `--face-bg` gradient. The tinted variant (hash of the name) is behind `COLOR_FACES` in `grid.js`, off by default. Poster placeholders follow the same flag.
 - **Breadcrumb trail** records the path of people you've opened. The "Shared with / Other bridges" chip, the bridge-person dotted outline and the shared-film poster outline were removed (round 3). Don't reintroduce them without asking.
 - **Profile hero** is a fixed 400px band, columns 220 | 440 | rest. Built by `hero(profile, strip)` in `grid.js`, rendered once per profile; `draw()` fills the strip's tiles.
@@ -89,21 +92,26 @@ Without `VITE_TMDB_TOKEN` in `.env`, the app runs in **demo mode** using hand-en
   - A person qualifies with 2+ distinct projects in that role. Ranking is by project count, then by span of years.
   - An empty slot keeps its space, so the grid never collapses. The strip is part of the fixed hero, so it never hides; with no matches every tile shows the empty state.
   - The strip respects type visibility. Ranking is per role in `rankRole`. Franchise collapse matters here: Nolan's top composer is David Julyan (5 projects), not Hans Zimmer (4), because the Dark Knight trilogy counts once.
-  - Hovering a tile rings every appearance of that person in the grid **and outlines the poster of every work they're in** (`.po.lit`). The poster outline is needed because editors have no lane; it applies to all tiles for consistency. Nothing dims. Clicking opens the profile. Hover changes only colours, never size, so the layout never shifts.
+  - Tiles are `aria-pressed` buttons. Clicking one pins that person and opens the drawer (see below); the profile is reached only from the drawer's footer.
 - **"Produced by" lane** is always the last lane. It shows one text chip per work (no logo yet): the first company in TMDB's `production_companies` order that is on the allowlist in `src/studios.js`. If none matches, the cell stays empty.
+  - Each chip shows a count in `--film` mono: distinct projects across the **whole** profile (not the filtered view) from that studio's allowlist entry (`studioCounts` in model.js, `studioGroup` in studios.js, so both A24 ids count together).
   - The allowlist ids were resolved via `/search/company`. Never guess ids; look them up.
   - On each profile load, the console logs how many films have no match and what TMDB listed for them, to help tune the list. Demo data has no companies, so the lane is hidden in demo mode.
 - **Bands, top to bottom:** nav (wordmark + search), breadcrumb ("Home / … / current"), hero, "Career timeline" with the visible year range, key, overview (220px "Overview" label cell | minimap), the timeline scroller, a status line, footer.
-- The overview minimap: one block per column, each 1/N of the width (block = 208/220 of its slot, coloured by type), mono year ticks under the first column of a year (skipped when closer than 40px), and a viewport box (1px `--text`, 7% white) covering the visible fraction. Drag or click to scroll.
-- **Hover is low-noise:**
-  - Hovering a person (in the grid or the strip) shows the card and a white ring on their appearances in *other* works. Nothing dims or fades.
-  - Only hovering a film's poster/title block dims the other columns: people, headers and studio chips, via `[data-wid]`.
-- A `state.token` counter cancels stale async renders when navigating.
+- The overview minimap never scrolls: everything is a percentage of its box (`.ovc` clips). One block per column (1/N of the width, block = 208/220 of its slot, coloured by type), ticks (years, or ranks in Popularity order; skipped when closer than 40px), `--film` marks under the pinned person's shared columns, and a viewport box (1px `--text`, 7% white) whose width is the number of fully visible columns (the drawer's cover is subtracted) and whose left edge tracks `scrollLeft`. Drag or click to scroll.
+- **Click only, no hover effects on the timeline.** Hover brushing, hover dimming, the hover card and the hover status text were removed (addendum). Hover may only change the cursor or tint a tile/button.
+  - A face with a collaborator ring is a button: clicking it pins the drawer. Any other face opens that person's profile.
+- **Shared projects drawer** (`renderDrawer` in grid.js, geometry in `placeDrawer` in main.js):
+  - One pin at a time (`pin = {pid, label, origin, wid}`, page-local). Clicking another tile or ringed face switches it; the same person again, the × button or Esc closes it. Focus moves to × on open and back to the tile or face on close. Navigating away (or back) closes it.
+  - Position: fixed. Left edge on the Crew/Cast line (x = 880 inside the frame, also a film column line), right edge on the frame's right border, top on the line above the timeline's year row (or the viewport top when scrolled), bottom at the viewport (or the timeline's end). Recomputed on scroll and resize. `--bg`, 1px `--line` left and top borders, no shadow or backdrop.
+  - Header 41px (its bottom line meets the PROJECT row line): "Shared projects" plus a 41px × cell. Person block: 64px headshot with ring and badge, role label, 30px name, mono "Together in N projects · years". One row per shared project (year ascending): 64x96 poster with a 3px type-colour bar, mono "Film · 2017", 21px title, "Robert: as …" and "Tom: as …" (first names; crew show their jobs). Footer 64px: "View {Name}'s profile" and a `--film` arrow, the only way into that profile from here.
+  - All data comes from the loaded profile; no extra TMDB calls.
+  - While pinned: shared columns get a 1px `--film` outline (`.colmark`, an absolutely positioned grid child spanning the column; it needs an explicit `/ span 1` end line) and the timeline scrolls so the first shared column sits right after the label column (snapped to 220px).
 
 ### Visual style (design direction: the "Match Cut design direction" canvas, boards Timeline page and Homepage)
 - Dark theme only. Tokens in `:root` (`styles.css`): `--bg #0b0b0d`, `--text #f1f0ec`, `--muted #8c8b94`, `--dim #6d6c75`, `--line #2a2a31`, `--film #8f88ea` (brand), `--tv #3fae93`, `--face-bg` gray gradient.
-- **Every divider is 1px solid `--line`.** Inputs, studio chips and the hover card use `--line-strong` (#4a4a52) borders; those are controls, not dividers.
-- **Square corners everywhere.** Only headshots, ring swatches and count badges are round. No shadows, no rounded cards.
+- **Every divider is 1px solid `--line`.** Inputs and studio chips use `--line-strong` (#4a4a52) borders; those are controls, not dividers.
+- **Square corners everywhere.** Only headshots and count badges are round. No shadows, no rounded cards.
 - Page shell: 48px outer padding, a 1px frame left and right (max 1680px), full-bleed bands separated by 1px bottom lines (`.band`, extended to the viewport edges by `::after`).
 - **Fonts** (Google Fonts, linked in `index.html`):
   - Inter Tight: display and body (names, titles, headings).
@@ -145,4 +153,4 @@ Without `VITE_TMDB_TOKEN` in `.env`, the app runs in **demo mode** using hand-en
 ## Known gaps
 - Not yet verified against live TMDB responses.
 - Demo data was entered by hand from memory and may be inaccurate.
-- Tests cover only the pure model code (`selectCredits`, `indexProfile`, projects, strip ranking, `pickStudio`, `lifeSpan`, `projectCount`, strip slots per root type, co-star prefix). There are no DOM tests; UI checks so far were manual headless-Chrome runs.
+- Tests cover only the pure model code (`selectCredits`, `indexProfile`, projects, strip ranking, `pickStudio`, `lifeSpan`, `projectCount`, strip slots per root type, co-star prefix, popularity scores, studio counts). There are no DOM tests; UI checks so far were manual headless-Chrome runs.

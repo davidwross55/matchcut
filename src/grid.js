@@ -1,5 +1,6 @@
 import { img } from './tmdb.js';
-import { projectsWith, closestCollaborators, sideRoles, projectCount, lifeSpan, visibleCast } from './model.js';
+import { projectsWith, closestCollaborators, sideRoles, projectCount, lifeSpan, visibleCast, popularityScores, studioCounts } from './model.js';
+import { studioGroup } from './studios.js';
 import { RULES } from './config.js';
 
 /* Faces and poster placeholders are gray by default. Set true for the tinted variant. */
@@ -148,11 +149,16 @@ export function stripFrame() {
   return s;
 }
 
-export function draw(ui, profile, opts) {
-  const { sc, wr, ov, ovi, vp, card, st, strip, key, range } = ui;
-  const { show, onToggle, castExpanded, onToggleCast, onOpen, hint } = opts;
+/* Lane -> role label used when a grid face opens the drawer. */
+const laneLabel = (lane, gender) =>
+  ({ dir: 'Director', wri: 'Writer', dp: 'Cinematographer', mu: 'Composer' })[lane] || (gender === 1 ? 'Actress' : 'Actor');
+const firstName = (n) => String(n || '').split(/\s+/)[0];
 
-  /* ---- key: type filter chips with live counts, then the ring legend ---- */
+export function draw(ui, profile, opts) {
+  const { sc, ov, ovi, vp, st, strip, key, range, drawer } = ui;
+  const { show, onToggle, castExpanded, onToggleCast, onOpen, onPin, onClose, pin, order, onOrder, scrollToPin, hint, href } = opts;
+
+  /* ---- key: type filter chips with live counts, then the order toggle ---- */
   key.replaceChildren();
   const chips = el('div', 'kcs');
   chips.setAttribute('role', 'group');
@@ -166,70 +172,82 @@ export function draw(ui, profile, opts) {
     b.onclick = () => onToggle(t);
     chips.append(b);
   });
-  const rings = el('div', 'rk lab');
-  rings.append(el('span', null, 'Together in'));
+  const ord = el('div', 'ord');
+  ord.setAttribute('role', 'group');
+  ord.setAttribute('aria-label', 'Order');
+  ord.append(el('span', 'lab ord-l', 'Order'));
+  const seg = el('div', 'seg');
   [
-    [2, '2'],
-    [3, '3'],
-    [4, '4+'],
-  ].forEach(([n, label]) => {
-    const r = el('span', 'rki');
-    r.append(el('i', 'rs r' + n), label);
-    rings.append(r);
+    ['chrono', 'Chronological'],
+    ['pop', 'Popularity'],
+  ].forEach(([m, label]) => {
+    const b = el('button', 'lab', label);
+    b.type = 'button';
+    b.setAttribute('aria-pressed', String(order === m));
+    b.onclick = () => order !== m && onOrder(m);
+    seg.append(b);
   });
-  key.append(chips, rings);
+  ord.append(seg);
+  key.append(chips, ord);
 
   const works = profile.works.filter((w) => show[typeOf(w)]);
   const vis = new Set(works.map((w) => w.id));
-  const titleOf = new Map(profile.works.map((w) => [w.id, w.title]));
-  const yearOf = new Map(profile.works.map((w) => [w.id, Math.floor(w.d)]));
-  const keyOf = new Map();
   const isActor = profile.dept === 'Acting' || !profile.dept;
-
   const projCache = new Map();
   const projects = (pid) => {
     if (!projCache.has(pid)) projCache.set(pid, projectsWith(profile, pid, vis));
     return projCache.get(pid);
   };
   const count = (pid) => projects(pid).length;
-  const appsOf = (pid) => (profile.byPerson.get(pid) || []).filter((x) => vis.has(x.wid));
 
-  works.forEach((w) => {
-    Object.values(w.lanes).forEach((list) => list.forEach((p) => keyOf.set(String(p.id), p.id)));
-  });
-
-  /* Uniform 220px columns, no spacers for empty years: the year shows on the first column of each year. */
+  /* Columns: chronological (year on the first column of a year) or by popularity (rank and year on every column). */
   const cols = [];
   works.forEach((w) => {
     if (w.seasons) w.seasons.forEach((s, i) => cols.push({ w, d: s.d, sub: s.label, first: i === 0 }));
     else cols.push({ w, d: w.d, first: true });
   });
-  cols.sort((a, b) => a.d - b.d);
+  if (order === 'pop') {
+    const sc0 = popularityScores(profile.works);
+    const S = (c) => sc0.get(c.w.id);
+    cols.sort((a, b) => S(b).proj - S(a).proj || S(b).own - S(a).own || a.d - b.d);
+  } else cols.sort((a, b) => a.d - b.d);
   cols.forEach((c, i) => (c.yearStart = i === 0 || Math.floor(cols[i - 1].d) !== Math.floor(c.d)));
   const yrs = cols.map((c) => Math.floor(c.d));
-  range.textContent = cols.length ? span(yrs[0], yrs[yrs.length - 1]).replace('–', ' – ') : '';
+  range.textContent = cols.length ? span(Math.min(...yrs), Math.max(...yrs)).replace('–', ' – ') : '';
+  const colLabel = (c, i) => (order === 'pop' ? '#' + (i + 1) + ' · ' + Math.floor(c.d) : c.yearStart ? String(Math.floor(c.d)) : '');
 
   const grid = el('div', 'gr');
   grid.style.gridTemplateColumns = LAB_W + 'px repeat(' + cols.length + ', ' + COL_W + 'px)';
+  let rows = 0;
 
-  function person(p, wid, sub) {
-    const n = el('div', 'pp');
+  /* Faces are buttons. A repeat collaborator (ring) pins the drawer; anyone else opens their profile. */
+  function person(p, wid, lane, sub) {
+    const n = el('button', 'pp');
+    n.type = 'button';
     n.dataset.pid = String(p.id);
     n.dataset.wid = wid;
     const a = avatar(p.name, p.photo);
     const c = count(p.id);
-    if (c >= 2) {
-      a.classList.add('r' + Math.min(c, 4));
+    const rep = c >= 2;
+    if (rep) {
+      a.classList.add('rep');
       a.appendChild(el('span', 'pip', String(c)));
+      n.setAttribute('aria-pressed', String(!!pin && pin.pid === p.id));
+      n.setAttribute('aria-label', p.name + ', ' + c + ' projects together. Show shared projects');
     }
-    const t = el('div', 'pt');
-    t.append(el('div', 'nmx', p.name));
-    if (sub) t.append(el('div', 'psub', sub));
+    const t = el('span', 'pt');
+    t.append(el('span', 'nmx', p.name));
+    if (sub) t.append(el('span', 'psub', sub));
     n.append(a, t);
+    n.onclick = () => {
+      if (rep) onPin({ pid: p.id, label: laneLabel(lane, (profile.people.get(p.id) || {}).gender), origin: 'grid', wid });
+      else onOpen(p.id);
+    };
     return n;
   }
 
   function row(label, fn, opt = {}) {
+    rows += 1;
     const l = el('div', 'lb lab' + (opt.cls ? ' ' + opt.cls : ''));
     if (opt.labelNode) l.appendChild(opt.labelNode);
     else l.textContent = label;
@@ -241,29 +259,14 @@ export function draw(ui, profile, opts) {
     });
   }
 
-  row('', (cell, c) => cell.appendChild(el('div', 'yr', c.yearStart ? String(Math.floor(c.d)) : '')), { cls: 'yrow' });
+  row('', (cell, c, i) => cell.appendChild(el('div', 'yr', colLabel(c, i))), { cls: 'yrow' });
 
   row(
     'Project',
     (cell, c) => {
-      const id = c.w.id;
       cell.classList.add('hd', typeOf(c.w) + 'c');
-      cell.dataset.wid = id;
       const box = el('div', 'hdb');
-      let po;
-      const url = c.w.poster ? img(c.w.poster, 'w185') : null;
-      if (url) {
-        po = el('div', 'po');
-        const im = document.createElement('img');
-        im.src = url;
-        im.alt = '';
-        im.loading = 'lazy';
-        po.appendChild(im);
-      } else {
-        po = el('div', 'po', ini3(c.w.title));
-        if (COLOR_FACES) po.style.background = tint(c.w.title);
-      }
-      box.append(po, el('div', 'tt', c.w.title));
+      box.append(poster(c.w, 116, 174), el('div', 'tt', c.w.title));
       if (c.sub) box.append(el('div', 'rl', c.sub));
       if (c.w.role && c.first) box.append(el('div', 'rl', c.w.role));
       cell.appendChild(box);
@@ -295,30 +298,48 @@ export function draw(ui, profile, opts) {
         if (!c.first) return;
         const list = lane === 'cast' ? visibleCast(c.w.lanes.cast, castExpanded) : c.w.lanes[lane];
         /* Character names only for cast, and only real ones ("as …"), in mono. */
-        list.forEach((p) => cell.appendChild(person(p, c.w.id, lane === 'cast' && /^as /.test(p.role || '') ? p.role : null)));
+        list.forEach((p) => cell.appendChild(person(p, c.w.id, lane, lane === 'cast' && /^as /.test(p.role || '') ? p.role : null)));
       },
       { labelNode, cls: 'rule lane' }
     );
   });
 
   if (cols.some((c) => c.first && c.w.studio)) {
+    const counts = studioCounts(profile.works);
     row(
       'Produced by',
       (cell, c) => {
         if (!c.first || !c.w.studio) return;
         const co = el('div', 'co', c.w.studio.name);
-        co.dataset.wid = c.w.id;
+        const n = counts.get(studioGroup(c.w.studio.id)) || 1;
+        co.append(el('span', 'con', String(n)));
+        co.title = n + (n === 1 ? ' project' : ' projects') + ' with ' + profile.name;
         cell.appendChild(co);
       },
       { cls: 'rule lane' }
     );
   }
+  grid.style.gridTemplateRows = 'repeat(' + rows + ', auto)';
 
+  /* ---- pin: shared projects for the drawer, outlines on their columns, marks on the overview ---- */
+  const groups = pin ? projects(pin.pid) : [];
+  const shared = new Set(groups.flatMap((g) => g.apps.map((x) => x.wid)));
+  cols.forEach((c, i) => {
+    if (!shared.has(c.w.id)) return;
+    const m = el('div', 'colmark');
+    m.style.gridColumn = i + 2 + ' / span 1'; // an absolutely positioned item needs an explicit end line
+    grid.appendChild(m);
+  });
+
+  const left = sc.scrollLeft;
   sc.replaceChildren(grid);
-  card.style.display = 'none';
+  sc.scrollLeft = left;
+  if (pin && scrollToPin) {
+    const first = cols.findIndex((c) => shared.has(c.w.id));
+    if (first >= 0) sc.scrollLeft = first * COL_W; // snapped: the column starts right after the label column
+  }
 
-  /* ---- closest collaborators: CREW = slots 0-1 (role pair from sideRoles), CAST = slots 2-5 column-first.
-     Empty slots keep their space. Hover rings the person's appearances and outlines their posters. ---- */
+  /* ---- closest collaborators: CREW = slots 0-1, CAST = slots 2-5 column-first. Click pins the drawer. ---- */
   const slots = closestCollaborators(profile, vis);
   const [crewTiles, castTiles] = strip.querySelectorAll('.cc-tiles');
   const missing = sideRoles(profile.dept).filter((r) => !slots.slice(0, 2).some((p) => p && p.role === r));
@@ -335,162 +356,83 @@ export function draw(ui, profile, opts) {
     }
     const b = el('button', 'cct');
     b.type = 'button';
+    b.dataset.pid = String(p.id);
+    b.setAttribute('aria-pressed', String(!!pin && pin.pid === p.id));
     const years = span(p.first, p.last);
-    b.setAttribute('aria-label', p.label + ' ' + p.name + ', ' + p.projects + ' projects together, ' + years);
+    b.setAttribute('aria-label', p.label + ' ' + p.name + ', ' + p.projects + ' projects together, ' + years + '. Show shared projects');
     const t = el('span', 'cct-t');
     t.append(el('span', 'cct-role lab', p.label), el('span', 'cct-name', p.name), el('span', 'cct-sub', p.projects + ' · ' + years));
     b.append(avatar(p.name, p.photo, 44), t);
-    const on = () => {
-      card.style.display = 'none';
-      hiPerson(p.id, null);
-      litPosters(p.id);
-      st.textContent = p.name + ' · ' + p.projects + ' projects with ' + profile.name + ' · ' + years;
-    };
-    b.onmouseenter = on;
-    b.onfocus = on;
-    b.onmouseleave = clear;
-    b.onblur = clear;
-    b.onclick = () => onOpen(p.id, p.name);
+    b.onclick = () => onPin({ pid: p.id, label: p.label, origin: 'strip' });
     return b;
   };
   crewTiles.replaceChildren(...slots.slice(0, 2).map((p, i) => tile(p, i, 'crew')));
   castTiles.replaceChildren(...slots.slice(2).map((p, i) => tile(p, i, 'cast')));
 
-  function clear() {
-    sc.querySelectorAll('.dim,.ring,.lit').forEach((n) => n.classList.remove('dim', 'ring', 'lit'));
-    card.style.display = 'none';
-    st.textContent = works.length ? hint : EMPTY;
-  }
-  /* Person hover: white ring on the person's appearances in other works (hoverWid excluded). Nothing fades. */
-  function hiPerson(pid, hoverWid) {
-    const k = String(pid);
-    sc.querySelectorAll('.pp').forEach((n) => n.classList.toggle('ring', n.dataset.pid === k && n.dataset.wid !== hoverWid));
-  }
-  /* Strip hover: outline the poster of every visible work the person is in. Needed because some strip
-     roles (e.g. editors) have no grid lane to ring. Used for all strip tiles; no dimming. */
-  function litPosters(pid) {
-    const wids = new Set(appsOf(pid).map((x) => x.wid));
-    sc.querySelectorAll('.hd').forEach((n) => {
-      const po = n.querySelector('.po');
-      if (po) po.classList.toggle('lit', wids.has(n.dataset.wid));
-    });
-  }
-  /* Film hover (poster/title block) is the only hover that dims: every other column fades. */
-  function hiFilm(wid) {
-    sc.querySelectorAll('[data-wid]').forEach((n) => n.classList.toggle('dim', n.dataset.wid !== wid));
-  }
-  function showCard(node) {
-    const pid = keyOf.get(node.dataset.pid);
-    const wid = node.dataset.wid;
-    const info = profile.people.get(pid) || { name: node.querySelector('.nmx').textContent, photo: null };
-    const here = appsOf(pid).find((x) => x.wid === wid);
-    const groups = projects(pid);
-    const n = groups.length;
-    const films = groups.reduce((s, g) => s + g.apps.length, 0);
-    card.replaceChildren();
-    const head = el('div', 'ch-head');
-    const t = el('div');
-    t.append(el('div', 'ch-name', info.name));
-    if (here && here.role) t.append(el('div', 'ch-role', here.role));
-    t.append(el('div', 'ch-film', titleOf.get(wid) + ' (' + yearOf.get(wid) + ')'));
-    head.append(avatar(info.name, info.photo, 46), t);
-    card.append(head);
-    const sec = el('div', 'ch-sec');
-    sec.append(el('div', 'ch-lab lab', n > 1 || films > 1 ? n + (n === 1 ? ' project' : ' projects') + ' together' : 'Only one film with ' + profile.name));
-    if (n > 1 || films > 1) {
-      groups.slice(0, 8).forEach((g) => {
-        if (g.isCollection && g.apps.length > 1) sec.append(el('div', 'ch-line', g.name + ' · ' + g.apps.length + ' films'));
-        else {
-          const x = g.apps[0];
-          sec.append(el('div', 'ch-line', titleOf.get(x.wid) + ' (' + yearOf.get(x.wid) + ')' + (x.role ? ' · ' + x.role : '')));
-        }
-      });
-      if (n > 8) sec.append(el('div', 'ch-line mut', '+' + (n - 8) + ' more'));
-    }
-    card.append(sec, el('div', 'ch-hint', 'Click to open their page'));
-    const r = wr.getBoundingClientRect();
-    const b = node.getBoundingClientRect();
-    card.style.display = 'block';
-    card.style.left = Math.max(0, Math.min(b.left - r.left + 20, r.width - 300)) + 'px';
-    card.style.top = b.bottom - r.top + 8 + 'px';
-    st.textContent = info.name + ' · ' + n + (n === 1 ? ' project' : ' projects') + ' with ' + profile.name;
-  }
+  /* ---- drawer ---- */
+  drawer.hidden = !pin;
+  if (pin) renderDrawer(drawer, profile, pin, groups, { onClose, href });
 
-  let curPP = null;
-  wr.onmouseover = (e) => {
-    const pp = e.target.closest('.pp');
-    const hd = e.target.closest('.hd');
-    if (pp) {
-      if (pp === curPP) return;
-      curPP = pp;
-      hiPerson(keyOf.get(pp.dataset.pid), pp.dataset.wid);
-      showCard(pp);
-    } else {
-      curPP = null;
-      clear();
-      if (hd) {
-        hiFilm(hd.dataset.wid);
-        st.textContent = titleOf.get(hd.dataset.wid) + ' (' + yearOf.get(hd.dataset.wid) + ')';
-      }
-    }
-  };
-  wr.onmouseleave = () => {
-    curPP = null;
-    clear();
-  };
-  wr.onclick = (e) => {
-    const pp = e.target.closest('.pp');
-    if (pp) onOpen(keyOf.get(pp.dataset.pid), pp.querySelector('.nmx').textContent);
-  };
-
-  /* ---- overview: one block per column (each 1/N of the width, block = 208/220 of its slot), year ticks under
-     the first column of each year, and a viewport box covering the visible fraction of the timeline. ---- */
-  const tot = cols.length * COL_W;
+  /* ---- overview: always fits its box (percentages). One block per column, ticks, shared marks, viewport. ---- */
+  const N = cols.length;
+  const pct = (x) => (N ? (x / N) * 100 : 0) + '%';
   ovi.replaceChildren();
   const ovW = ov.clientWidth || 600;
-  const scale = tot ? ovW / tot : 0;
   let lastX = -99;
   cols.forEach((c, i) => {
-    const x = i * COL_W * scale;
     const r = el('div', 'ob ' + typeOf(c.w));
-    r.style.left = x + 'px';
-    r.style.width = Math.max(2, ((COL_W - 12) / COL_W) * COL_W * scale) + 'px';
+    r.style.left = pct(i);
+    r.style.width = pct((COL_W - 12) / COL_W);
     r.title = c.w.title + ' (' + Math.floor(c.d) + ')';
     ovi.appendChild(r);
-    if (c.yearStart && x - lastX >= 40) {
-      const t = el('div', 'oy', String(Math.floor(c.d)));
-      t.style.left = x + 'px';
+    if (shared.has(c.w.id)) {
+      const m = el('div', 'osh');
+      m.style.left = pct(i);
+      m.style.width = pct((COL_W - 12) / COL_W);
+      ovi.appendChild(m);
+    }
+    const label = order === 'pop' ? '#' + (i + 1) : c.yearStart ? String(Math.floor(c.d)) : '';
+    const x = (i / Math.max(N, 1)) * ovW;
+    if (label && x - lastX >= 40) {
+      const t = el('div', 'oy', label);
+      t.style.left = pct(i);
       ovi.appendChild(t);
       lastX = x;
     }
   });
-  let vwidth = 0;
   function updVp() {
-    vwidth = Math.min(Math.max(0, sc.clientWidth - LAB_W) * scale, ovW);
-    vp.style.left = sc.scrollLeft * scale + 'px';
-    vp.style.width = Math.max(8, vwidth) + 'px';
+    if (!N) {
+      vp.style.width = '0';
+      return;
+    }
+    const sr = sc.getBoundingClientRect();
+    let visW = sc.clientWidth - LAB_W;
+    if (!drawer.hidden) visW -= Math.max(0, sr.right - drawer.getBoundingClientRect().left);
+    const visCols = Math.min(N, Math.max(1, Math.floor(visW / COL_W + 0.02)));
+    vp.style.left = pct(Math.min(sc.scrollLeft / COL_W, N - visCols));
+    vp.style.width = pct(visCols);
   }
   sc.onscroll = updVp;
   updVp();
 
   let dragOff = null;
-  const xIn = (e) => e.clientX - ov.getBoundingClientRect().left;
-  const apply = (x) => {
-    if (scale) sc.scrollLeft = (x - dragOff) / scale;
-  };
+  const colAt = (e) => ((e.clientX - ov.getBoundingClientRect().left) / (ov.clientWidth || 1)) * N;
+  const apply = (x) => (sc.scrollLeft = (x - dragOff) * COL_W);
   ov.onpointerdown = (e) => {
+    if (!N) return;
     ov.setPointerCapture(e.pointerId);
-    const x = xIn(e);
-    const vl = sc.scrollLeft * scale;
-    if (x >= vl && x <= vl + vwidth) dragOff = x - vl;
+    const x = colAt(e);
+    const vl = sc.scrollLeft / COL_W;
+    const vw = parseFloat(vp.style.width) / 100 * N;
+    if (x >= vl && x <= vl + vw) dragOff = x - vl;
     else {
-      dragOff = vwidth / 2;
+      dragOff = vw / 2;
       apply(x);
     }
     ov.classList.add('grabbing');
   };
   ov.onpointermove = (e) => {
-    if (dragOff !== null) apply(xIn(e));
+    if (dragOff !== null) apply(colAt(e));
   };
   const end = () => {
     dragOff = null;
@@ -499,7 +441,79 @@ export function draw(ui, profile, opts) {
   ov.onpointerup = end;
   ov.onpointercancel = end;
 
-  st.textContent = works.length ? hint : EMPTY;
+  st.textContent = works.length ? hint : 'Nothing to show. Turn on Film, TV or Minor above.';
+  return { updVp };
 }
 
-const EMPTY = 'Nothing to show. Turn on Film, TV or Minor above.';
+function poster(w, wd, ht) {
+  const url = w.poster ? img(w.poster, 'w185') : null;
+  const po = el('div', 'po', url ? undefined : ini3(w.title));
+  po.style.width = wd + 'px';
+  po.style.height = ht + 'px';
+  if (url) {
+    const im = document.createElement('img');
+    im.src = url;
+    im.alt = '';
+    im.loading = 'lazy';
+    po.appendChild(im);
+  } else if (COLOR_FACES) po.style.background = tint(w.title);
+  return po;
+}
+
+/*
+ * Shared projects drawer: header (41px, lines up with the PROJECT row line), person block, one row per shared
+ * project (year ascending), and a footer link to the person's profile. All data comes from the loaded profile.
+ */
+function renderDrawer(dr, profile, pin, groups, { onClose, href }) {
+  const info = profile.people.get(pin.pid) || {};
+  const name = info.name || '';
+  dr.replaceChildren();
+  const head = el('div', 'dr-head');
+  const x = el('button', 'dr-x', '×');
+  x.type = 'button';
+  x.setAttribute('aria-label', 'Close shared projects');
+  x.onclick = onClose;
+  head.append(el('h2', 'lab', 'Shared projects'), x);
+
+  const body = el('div', 'dr-body');
+  const who = el('div', 'dr-who');
+  const av = avatar(name, info.photo, 64);
+  if (groups.length >= 2) {
+    av.classList.add('rep');
+    av.appendChild(el('span', 'pip', String(groups.length)));
+  }
+  const t = el('div', 'dr-wt');
+  const nm = el('h3', 'dr-name', name);
+  nm.id = 'dr-name';
+  const yrs = groups.length ? span(Math.min(...groups.map((g) => g.first)), Math.max(...groups.map((g) => g.last))) : '';
+  t.append(
+    el('div', 'lab dr-role', pin.label || ''),
+    nm,
+    el('div', 'dr-sum', groups.length ? 'Together in ' + groups.length + (groups.length === 1 ? ' project' : ' projects') + ' · ' + yrs : 'No shared projects in this view')
+  );
+  who.append(av, t);
+  body.append(who);
+
+  const rootFirst = firstName(profile.name);
+  const theirFirst = firstName(name);
+  groups.forEach((g) => {
+    const a0 = g.apps[0];
+    const w = a0.work;
+    const r = el('div', 'dr-row ' + typeOf(w));
+    const tx = el('div', 'dr-rt');
+    const kind = w.kind === 'tv' ? 'TV' : 'Film';
+    const many = g.isCollection && g.apps.length > 1 ? ' · ' + g.apps.length + ' films' : '';
+    tx.append(el('div', 'dr-cap', kind + ' · ' + span(g.first, g.last) + many), el('div', 'dr-title', g.name));
+    if (w.role) tx.append(el('div', 'dr-line', rootFirst + ': ' + w.role));
+    const theirs = (a0.roles && a0.roles.length ? a0.roles : [a0.role]).filter(Boolean).join(' · ');
+    if (theirs) tx.append(el('div', 'dr-line', theirFirst + ': ' + theirs));
+    r.append(poster(w, 64, 96), tx);
+    body.append(r);
+  });
+
+  const foot = el('a', 'dr-foot');
+  foot.href = href(pin.pid);
+  foot.append(el('span', null, 'View ' + name + '’s profile'), el('span', 'dr-arr', '→'));
+  dr.setAttribute('aria-labelledby', 'dr-name');
+  dr.append(head, body, foot);
+}

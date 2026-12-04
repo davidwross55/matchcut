@@ -1,5 +1,5 @@
 import { RULES } from './config.js';
-import { pickStudio } from './studios.js';
+import { pickStudio, studioGroup } from './studios.js';
 
 const DEPT_JOBS = {
   Directing: ['Director'],
@@ -44,6 +44,7 @@ export function selectCredits(combined, dept) {
         date: kind === 'tv' ? c.first_air_date : c.release_date,
         poster: c.poster_path || null,
         votes: c.vote_count || 0,
+        pop: typeof c.popularity === 'number' ? c.popularity : null,
         /* below the vote floor: kept (and fetched) so the Minor key chip can reveal it without refetching */
         minor: kind === 'movie' && (c.vote_count || 0) < RULES.minVotesFilm,
         roles: [],
@@ -309,6 +310,33 @@ export function closestCollaborators(profile, vis) {
   return [...pad(side, 2), ...pad(cast, 4)];
 }
 
+/*
+ * Popularity order. Each work scores its TMDB popularity (vote_count when popularity is missing).
+ * A franchise ranks by its most popular film, so collapsed projects rank together.
+ * Returns Map wid -> { proj, own } for sorting by proj desc, then own desc.
+ */
+export function popularityScores(works) {
+  const own = (w) => (typeof w.pop === 'number' ? w.pop : w.votes || 0);
+  const best = new Map();
+  works.forEach((w) => {
+    const k = projectKey(w);
+    best.set(k, Math.max(best.get(k) ?? -Infinity, own(w)));
+  });
+  return new Map(works.map((w) => [w.id, { proj: best.get(projectKey(w)), own: own(w) }]));
+}
+
+/* "Produced by" counts: distinct projects per studio group, across every loaded work (not the filtered view). */
+export function studioCounts(works) {
+  const seen = new Map();
+  works.forEach((w) => {
+    if (!w.studio) return;
+    const g = studioGroup(w.studio.id);
+    if (!seen.has(g)) seen.set(g, new Set());
+    seen.get(g).add(projectKey(w));
+  });
+  return new Map([...seen].map(([g, set]) => [g, set.size]));
+}
+
 export async function buildProfile({ person, combined, fetchers, onProgress }) {
   const dept = person.known_for_department;
   const sel = selectCredits(combined, dept);
@@ -341,6 +369,9 @@ export async function buildProfile({ person, combined, fetchers, onProgress }) {
         title: w.title,
         d,
         poster: w.poster,
+        /* for the Popularity order; details are fresher than combined_credits */
+        pop: typeof details.popularity === 'number' ? details.popularity : w.pop,
+        votes: typeof details.vote_count === 'number' ? details.vote_count : w.votes,
         role: w.roles.join(' · '),
         collection: coll ? { id: coll.id, name: coll.name } : null,
         companies: (details.production_companies || []).map((c) => ({ id: c.id, name: c.name })),

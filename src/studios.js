@@ -31,6 +31,10 @@ export const STUDIOS = {
 };
 
 const NOTABLE = new Set(Object.values(STUDIOS).flat());
+const GROUP = new Map(Object.entries(STUDIOS).flatMap(([name, ids]) => ids.map((id) => [id, name])));
+
+/* The allowlist entry a company id belongs to (e.g. both A24 ids -> 'A24'), or the id itself. */
+export const studioGroup = (id) => GROUP.get(id) ?? id;
 
 /* The first company in TMDB's order that is on the allowlist, or null. Shown with TMDB's own name. */
 export function pickStudio(companies) {
