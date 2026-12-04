@@ -1,4 +1,5 @@
 import './styles.css';
+import './styles/links.css';
 import { APP_NAME, DEMO } from './config.js';
 import { search, getProfile } from './data.js';
 import { img } from './tmdb.js';
@@ -8,9 +9,9 @@ import CONNECTIONS from './topConnections.json';
 
 const app = document.getElementById('app');
 const HINT = 'Click a collaborator tile or a ringed face to see shared projects · click any other face to open their page';
-/* show: which work types are visible (key chips). Film and TV start on, Minor off. Crew lanes are always on.
+/* show: which work types are visible (key chips). Film and TV start on; at least one always stays on. Crew lanes are always on.
    order: 'chrono' or 'pop', mirrored in the hash as ?order=pop so it can be shared. */
-const state = { trail: [], show: { film: true, tv: true, minor: false }, castExpanded: false, order: 'chrono', token: 0 };
+const state = { trail: [], show: { film: true, tv: true }, castExpanded: false, order: 'chrono', token: 0 };
 /* Esc closes the drawer of the current profile page (set per page, cleared on the homepage). */
 let onEsc = null;
 document.addEventListener('keydown', (e) => {
@@ -159,15 +160,15 @@ function shell() {
 
 const pad2 = (n) => String(n).padStart(2, '0');
 const years = (a, b) => (a === b ? String(a) : a + '–' + b);
-/* Square outlined "Name →" link to a profile. */
-function personLink(p) {
-  const a = el('a', 'plink', p.name + ' →');
+/* "A × B" where each name links to its own profile. */
+function nameLink(p) {
+  const a = el('a', 'mc-link', p.name);
   a.href = '#/p/' + p.id;
   return a;
 }
 function pairName(a, b, cls) {
   const d = el('div', cls);
-  d.append(a.name, ' ', el('span', 'x', '×'), ' ', b.name);
+  d.append(nameLink(a), ' ', el('span', 'x', '×'), ' ', nameLink(b));
   return d;
 }
 
@@ -214,9 +215,7 @@ function landing() {
     const top = el('div', 'feat-top');
     top.append(el('div', 'feat-n', pad2(p.count)), pairName(p.a, p.b, 'feat-pair'));
     const note = el('div', 'feat-note', 'Projects together' + (p.roles.length ? ' · ' + p.roles.join(' + ') : ''));
-    const go = el('div', 'plinks');
-    go.append(personLink(p.a), personLink(p.b));
-    r.append(top, note, go);
+    r.append(top, note);
     feat.append(r);
   });
   row.append(left, feat);
@@ -234,7 +233,7 @@ function landing() {
   table.setAttribute('aria-labelledby', 'topc-h');
   const hr = el('div', 'topc-row topc-cols');
   hr.setAttribute('role', 'row');
-  ['Rank', 'Pair', 'Roles', 'Projects', 'Years', 'Open'].forEach((t) => {
+  ['Rank', 'Pair', 'Roles', 'Projects', 'Years'].forEach((t) => {
     const c = el('div', null, t);
     c.setAttribute('role', 'columnheader');
     hr.append(c);
@@ -243,15 +242,12 @@ function landing() {
   CONNECTIONS.top.forEach((t) => {
     const r = el('div', 'topc-row');
     r.setAttribute('role', 'row');
-    const go = el('div', 'plinks');
-    go.append(personLink(t.a), personLink(t.b));
     [
       el('div', 'tc-rank', pad2(t.rank)),
       pairName(t.a, t.b, 'tc-pair'),
       el('div', 'tc-roles', t.roles.join(' + ')),
       el('div', 'tc-n', pad2(t.count)),
       el('div', 'tc-yrs', years(t.first, t.last)),
-      go,
     ].forEach((c) => {
       c.setAttribute('role', 'cell');
       r.append(c);
@@ -325,7 +321,7 @@ async function profilePage(id) {
   if (at >= 0) state.trail = state.trail.slice(0, at + 1);
   else state.trail.push({ id: profile.id, name: profile.name });
 
-  const homeCrumb = el('a', null, 'Home');
+  const homeCrumb = el('a', 'mc-link', 'Home');
   homeCrumb.href = '#/';
   homeCrumb.onclick = () => (state.trail = []);
   crumbs.replaceChildren(homeCrumb);
@@ -336,7 +332,7 @@ async function profilePage(id) {
       cur.setAttribute('aria-current', 'page');
       crumbs.append(cur);
     } else {
-      const a = el('a', null, t.name);
+      const a = el('a', 'mc-link', t.name);
       a.href = href(t.id);
       crumbs.append(a);
     }
@@ -359,7 +355,12 @@ async function profilePage(id) {
   const vp = el('div', 'vp');
   ov.append(ovi, vp);
   ovCell.append(ov);
-  ovBand.append(el('div', 'ovl lab', 'Overview'), ovCell);
+  const ovl = el('div', 'ovl');
+  const legend = el('div', 'ovt');
+  legend.hidden = true;
+  legend.append(el('i'), 'Together');
+  ovl.append(el('div', 'lab', 'Overview'), legend);
+  ovBand.append(ovl, ovCell);
 
   const wr = el('div', 'band wr');
   const sc = el('div', 'sc');
@@ -379,7 +380,7 @@ async function profilePage(id) {
      the frame), right edge on the frame's right border. The header's height is measured from the nav band so its
      bottom line meets the nav band's bottom line. */
   function placeDrawer() {
-    if (drawer.hidden) return;
+    if (drawer.hidden) return; // geometry only matters while mounted
     const f = frame.getBoundingClientRect();
     const inner = f.left + 1;
     const right = f.right - 1;
@@ -410,9 +411,33 @@ async function profilePage(id) {
   }
   onEsc = () => closePin();
 
-  function render(scrollToPin) {
-    drawer.hidden = !pin;
+  /* Drawer motion: slides in (320ms) and out (240ms); stays mounted until the close transition ends.
+     prefers-reduced-motion: instant show/hide. Focus handling is the same either way. */
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+  function showDrawer() {
+    clearTimeout(drawer._t);
+    if (!drawer.hidden && drawer.classList.contains('open')) return;
+    drawer.hidden = false;
     placeDrawer();
+    drawer.getBoundingClientRect(); // commit the off-screen start position so the slide runs
+    drawer.classList.add('open');
+  }
+  function hideDrawer() {
+    if (drawer.hidden) return;
+    drawer.classList.remove('open');
+    const done = () => {
+      if (!pin) {
+        drawer.hidden = true;
+        delete drawer.dataset.pid;
+      }
+    };
+    if (reduced.matches) return done();
+    drawer._t = setTimeout(done, 260); // the 240ms slide, plus a frame
+  }
+
+  function render(scrollToPin) {
+    if (pin) showDrawer();
+    else hideDrawer();
     view = draw({ sc, ov, ovi, vp, st, strip, key, range, drawer }, profile, {
       pin,
       scrollToPin,

@@ -35,3 +35,5 @@ export async function searchPeople(q) {
 /* One call per work: details (collection, production companies) plus credits. */
 export const movieWithCredits = (id) => api('/movie/' + id, { append_to_response: 'credits' });
 export const tvWithCredits = (id) => api('/tv/' + id, { append_to_response: 'aggregate_credits' });
+/* People credited on one season (regular cast + season crew), for that season's column. */
+export const seasonCredits = (id, n) => api('/tv/' + id + '/season/' + n + '/credits');

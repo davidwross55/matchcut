@@ -49,3 +49,13 @@ node scripts/build-top-connections.mjs
 - It takes about a minute. It prints the strongest pairs before and after the popularity floor so you can tune it.
 - Edit the seed names at the top of the script, the featured pairs and quick picks in `src/featured.js`, and the floor in `RULES.topConnectionsMinPopularity` (`src/config.js`). Commit the regenerated JSON.
 
+## Design system: Link
+
+Every person name that goes somewhere (a profile, or the shared-projects drawer) uses one link style, defined in `src/styles/links.css`:
+
+- `.mc-link`: at rest it is the current text colour with no underline. On hover and keyboard focus the text turns `--film` (#8f88ea) and a 1px underline in the same colour draws in from the left. When the pointer leaves, it retracts out to the right.
+- The underline is a `background-image` gradient, not `text-decoration`, so it can animate directionally. It never shifts layout, and it follows wrapped lines (`box-decoration-break: clone`).
+- Put `.mc-link` on an inline element. Inside block or flex containers, wrap the text in a span.
+- `.mc-row` is a larger click target, such as a person row, a collaborator tile or the drawer footer. Its `.mc-link` children take the hover state when the row is hovered or focused.
+- With `prefers-reduced-motion`, the state changes instantly.
+

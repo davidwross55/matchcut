@@ -1,26 +1,37 @@
 import assert from 'node:assert/strict';
+import { RULES } from '../src/config.js';
 import { selectCredits, indexProfile } from '../src/model.js';
 const combined = { cast: [
-  { id: 1, media_type: 'movie', title: 'Real Film', release_date: '2010-05-01', character: 'Lead', vote_count: 500, genre_ids: [18], popularity: 5 },
+  { id: 1, media_type: 'movie', title: 'Real Film', release_date: '2010-05-01', character: 'Lead', vote_count: 500, genre_ids: [18], popularity: 5, order: 0 },
   { id: 2, media_type: 'movie', title: 'Doc', release_date: '2012-01-01', character: 'Self', vote_count: 500, genre_ids: [99] },
   { id: 3, media_type: 'tv', name: 'Talk Show', first_air_date: '2011-01-01', character: 'Self', episode_count: 50, genre_ids: [10767] },
-  { id: 4, media_type: 'movie', title: 'Obscure', release_date: '2013-01-01', character: 'X', vote_count: 1, genre_ids: [18] },
+  { id: 4, media_type: 'movie', title: 'Obscure', release_date: '2013-01-01', character: 'X', vote_count: 1, genre_ids: [18], order: 9 },
 ], crew: [] };
-const out = selectCredits(combined, 'Acting');
+const TODAY = new Date('2026-12-04T12:00:00Z');
+const out = selectCredits(combined, 'Acting', TODAY);
 const ids = out.map((c) => c.id);
 assert.ok(ids.includes('m1'), 'keeps real film');
 assert.ok(!ids.includes('m2'), 'drops Self');
 assert.ok(!ids.includes('t3'), 'drops talk show');
-assert.ok(ids.includes('m4'), 'keeps a low-vote film, flagged as minor');
-assert.equal(out.find((c) => c.id === 'm4').minor, true);
-assert.equal(out.find((c) => c.id === 'm1').minor, false, 'film above the vote floor is not minor');
+assert.ok(!ids.includes('m4'), 'drops an old, low-vote, low-billed film (no Minor category any more)');
 {
-  // minor films are capped separately and never push regular films out
-  const { RULES } = await import('../src/config.js');
-  const many = Array.from({ length: RULES.maxMinor + 5 }, (_, i) => ({ id: 1000 + i, media_type: 'movie', title: 'Short ' + i, release_date: '2015-01-01', character: 'X', vote_count: i % RULES.minVotesFilm }));
-  const res = selectCredits({ cast: [...combined.cast, ...many], crew: [] }, 'Acting');
-  assert.equal(res.filter((c) => c.minor).length, RULES.maxMinor, 'minor list capped at maxMinor');
-  assert.ok(res.some((c) => c.id === 'm1'), 'regular film survives a flood of minor ones');
+  /* The four inclusion rules, each on its own. */
+  const film = (id, extra) => ({ id, media_type: 'movie', title: 'F' + id, release_date: '2015-01-01', character: 'X', vote_count: 0, popularity: 0, order: 20, ...extra });
+  const pick = (cast, crew = [], dept = 'Acting') => selectCredits({ cast, crew }, dept, TODAY).map((w) => w.id);
+  assert.deepEqual(pick([film(10, { vote_count: 50 })]), ['m10'], 'rule 1: 50+ votes');
+  assert.deepEqual(pick([film(11, { vote_count: 49 })]), [], 'rule 1: below the vote floor');
+  assert.deepEqual(pick([film(12, { release_date: '2026-12-25', popularity: 10 })]), ['m12'], 'rule 2: upcoming and popular (Artificial)');
+  assert.deepEqual(pick([film(13, { release_date: '2026-12-25', popularity: 1 })]), [], 'rule 2: upcoming but obscure');
+  assert.deepEqual(pick([film(14, { release_date: '2028-06-01', popularity: 50 })]), [], 'more than 12 months out is always dropped');
+  assert.deepEqual(pick([film(15, { release_date: '2025-03-10', popularity: 3 })]), ['m15'], 'rule 2: released within 24 months');
+  assert.deepEqual(pick([film(16, { release_date: '2023-06-01', popularity: 30 })]), [], 'rule 2: older than 24 months');
+  assert.deepEqual(pick([film(17, { order: 4, vote_count: 10 })]), ['m17'], 'rule 3: top 5 billed, 10+ votes');
+  assert.deepEqual(pick([film(18, { order: 5, vote_count: 10 })]), [], 'rule 3: sixth billed');
+  assert.deepEqual(pick([], [{ ...film(19), job: 'Director' }], 'Directing'), ['m19'], 'rule 4: director credit at any vote count');
+  assert.deepEqual(pick([film(20, { title: 'The 95th Academy Awards', vote_count: 900 })]), [], 'award shows are excluded');
+  const up = selectCredits({ cast: [film(12, { release_date: '2026-12-25', popularity: 10 })], crew: [] }, 'Acting', TODAY)[0];
+  assert.equal(up.upcoming, true, 'unreleased titles are flagged upcoming');
+  assert.deepEqual(up.why, ['recent']);
 }
 const prof = indexProfile({ id: 9, name: 'A', dept: 'Acting', photo: null, works: [
   { id: 'a', kind: 'film', title: 'A', d: 2000, lanes: { cast: [{ id: 5, name: 'P' }], dir: [], wri: [], dp: [], mu: [] }, ppl: [[5,'P',null,'Co-star']] },
@@ -31,7 +42,10 @@ console.log('model tests passed');
 /* ---------- franchise collapse: projects, not films ---------- */
 import { projectKey, projectsWith, buildProfile } from '../src/model.js';
 
+assert.equal(projectKey({ id: 'm1', collection: { id: 33514, name: 'Twilight Collection' } }), 'm1', 'sequels count separately by default');
+RULES.countSequelsSeparately = false;
 assert.equal(projectKey({ id: 'm1', collection: { id: 33514, name: 'Twilight Collection' } }), 'c33514');
+RULES.countSequelsSeparately = true;
 assert.equal(projectKey({ id: 'm1', collection: null }), 'm1');
 assert.equal(projectKey({ id: 't7' }), 't7');
 
@@ -43,7 +57,7 @@ assert.equal(projectKey({ id: 't7' }), 't7');
       film(11, 'New Moon', '2009-11-20', 900),
       film(12, 'Eclipse', '2010-06-30', 900),
       film(20, 'Remember Me', '2010-03-12', 900),
-      { id: 30, media_type: 'tv', name: 'A Show', first_air_date: '2012-01-01', character: 'Guy', episode_count: 10, genre_ids: [18], credit_id: 'cr30' },
+      { id: 30, media_type: 'tv', name: 'A Show', first_air_date: '2012-01-01', character: 'Guy', episode_count: 10, vote_count: 300, genre_ids: [18], credit_id: 'cr30' },
     ],
     crew: [],
   };
@@ -70,12 +84,20 @@ assert.equal(projectKey({ id: 't7' }), 't7');
   assert.equal(calls.length, 5, 'one details+credits call per work');
   const tw = prof.workById.get('m10');
   assert.deepEqual(tw.collection, { id: 33514, name: 'Twilight Collection' }, 'work carries its collection');
-  assert.deepEqual(tw.companies, [{ id: 491, name: 'Summit Entertainment' }], 'companies are trimmed to id + name');
+  assert.deepEqual(tw.companies, [{ id: 491, name: 'Summit Entertainment', logo: true }], 'companies are trimmed to id, name, logo flag');
   assert.equal(prof.workById.get('m20').collection, null);
   assert.equal(prof.workById.get('t30').collection, null, 'TV has no collection');
-  assert.deepEqual(prof.workById.get('t30').companies, [{ id: 49, name: 'HBO' }]);
+  assert.deepEqual(prof.workById.get('t30').companies, [{ id: 49, name: 'HBO', logo: false }]);
 
   const all = new Set(prof.works.map((w) => w.id));
+  /* Default: every film is its own project (sequels count); a series is one project. */
+  assert.equal(RULES.countSequelsSeparately, true);
+  const sep = projectsWith(prof, 501, all);
+  assert.equal(sep.length, 5, 'three Twilight films + one film + one show = 5 projects');
+  assert.deepEqual(sep.map((g) => g.name).slice(0, 3), ['Twilight', 'New Moon', 'Remember Me'], 'each film by its own title, in date order');
+  assert.equal(sep[0].collection.id, 33514, 'the group still knows its collection (for the drawer tag)');
+  /* Flip the switch: a collection counts once. */
+  RULES.countSequelsSeparately = false;
   const ks = projectsWith(prof, 501, all);
   assert.equal(ks.length, 3, 'three Twilight films + one film + one show = 3 projects');
   assert.deepEqual(ks.map((g) => g.key), ['c33514', 'm20', 't30'], 'projects ordered by first appearance');
@@ -88,6 +110,7 @@ assert.equal(projectKey({ id: 't7' }), 't7');
   assert.equal(projectsWith(prof, 501, filmsOnly).length, 2, 'hidden TV does not count');
   assert.equal(projectsWith(prof, 502, all).length, 1);
   assert.equal(projectsWith(prof, 999, all).length, 0, 'unknown person has no projects');
+  RULES.countSequelsSeparately = true;
 }
 
 console.log('project tests passed');
@@ -96,6 +119,8 @@ console.log('project tests passed');
 import { closestCollaborators } from '../src/model.js';
 
 {
+  // This fixture exercises franchise collapse ("Saga Only"), so it runs with sequels counted as one project.
+  RULES.countSequelsSeparately = false;
   const saga = { id: 77, name: 'Saga Collection' };
   const W = (id, d, ppl, extra = {}) => ({
     id, kind: 'film', title: id, d, collection: null, companies: [], ppl,
@@ -129,14 +154,21 @@ import { closestCollaborators } from '../src/model.js';
 
   const slotsNoTv = closestCollaborators(prof, noTv);
   assert.deepEqual(names(slotsNoTv), ['Dee', null, 'Ann', 'Long', 'Burst', 'Mid'], 'hiding TV drops the DP who needed it; the slot stays empty');
+  RULES.countSequelsSeparately = true;
 }
 
 console.log('strip tests passed');
 
 /* ---------- produced-by lane ---------- */
 import { pickStudio } from '../src/studios.js';
-assert.deepEqual(pickStudio([{ id: 491, name: 'Summit Entertainment' }, { id: 174, name: 'Warner Bros. Pictures' }, { id: 41077, name: 'A24' }]), { id: 174, name: 'Warner Bros. Pictures' }, 'first allowlisted company in TMDB order');
-assert.equal(pickStudio([{ id: 491, name: 'Summit Entertainment' }]), null);
+/* (1) first allowlisted company in TMDB order, shown by its label */
+assert.deepEqual(pickStudio([{ id: 23449, name: 'American Empirical Pictures', logo: true }, { id: 9195, name: 'Touchstone Pictures' }]), { id: 9195, name: 'Touchstone Pictures', listed: true }, 'Rushmore: the studio wins over the banner');
+assert.deepEqual(pickStudio([{ id: 174, name: 'Warner Bros. Pictures' }, { id: 41077, name: 'A24' }]), { id: 174, name: 'Warner Bros.', listed: true }, 'label, not the TMDB name');
+assert.deepEqual(pickStudio([{ id: 3, name: 'Pixar' }]), { id: 3, name: 'Pixar', listed: true }, 'Finding Nemo');
+/* (2) else the first company with a logo, (3) else the first company */
+assert.deepEqual(pickStudio([{ id: 1, name: 'Nope', logo: false }, { id: 999001, name: 'Logo Co', logo: true }].map((c, i) => (i ? c : { ...c, id: 999000 }))), { id: 999001, name: 'Logo Co', listed: false });
+assert.deepEqual(pickStudio([{ id: 999002, name: 'Plain Co', logo: false }]), { id: 999002, name: 'Plain Co', listed: false });
+assert.equal(pickStudio([]), null, 'no companies on TMDB: blank');
 assert.equal(pickStudio(undefined), null);
 console.log('studio tests passed');
 
@@ -160,18 +192,21 @@ import { lifeSpan, projectCount } from '../src/model.js';
     { id: 'm2', kind: 'film', collection: coll },
     { id: 'm3', kind: 'film', collection: coll },
     { id: 'm4', kind: 'film', collection: null },
-    { id: 'm5', kind: 'film', collection: null, minor: true },
+    { id: 'm5', kind: 'film', collection: null },
     { id: 't6', kind: 'tv', collection: null },
     { id: 't7', kind: 'tv' },
   ];
-  assert.equal(projectCount(works), 5, 'franchise counts once; minor film and both TV shows count');
+  assert.equal(projectCount(works), 7, 'sequels count separately by default');
+  RULES.countSequelsSeparately = false;
+  assert.equal(projectCount(works), 5, 'switch off: a franchise counts once');
+  RULES.countSequelsSeparately = true;
   assert.equal(projectCount(works.filter((w) => w.kind === 'tv')), 2, 'TV shows are each their own project');
   assert.equal(projectCount([]), 0);
 }
 console.log('hero tests passed');
 
 /* ---------- strip slots depend on the root ---------- */
-import { sideRoles, pickLanes, visibleCast } from '../src/model.js';
+import { sideRoles, pickLanes, visibleCast, orderCoStars } from '../src/model.js';
 {
   const W = (id, d, ppl) => ({ id, kind: 'film', title: id, d, collection: null, companies: [], ppl, lanes: { cast: [], dir: [], wri: [], dp: [], mu: [] } });
   const crew = (id, name, job) => [id, name, null, job, 2];
@@ -220,8 +255,10 @@ import { sideRoles, pickLanes, visibleCast } from '../src/model.js';
       const cast = Array.from({ length: size }, (_, i) => ({ id: i + 1, name: 'P' + (i + 1), character: 'C', popularity: Math.round(rand() * 50) }));
       if (size) cast.splice(Math.floor(rand() * size), 0, { id: 999, name: 'Root', character: 'Me', popularity: 100 });
       const { lanes } = pickLanes('movie', { cast, crew: [] }, 999);
-      const expanded = visibleCast(lanes.cast, true);
-      const collapsed = visibleCast(lanes.cast, false);
+      const together = (id) => (id % 4 === 0 ? 1 + (id % 3) : 0); // some co-stars are connections
+      const ordered = orderCoStars(lanes.cast, together);
+      const expanded = visibleCast(ordered, true);
+      const collapsed = visibleCast(ordered, false);
       const ids = (l) => l.map((p) => p.id);
       assert.deepEqual(ids(collapsed), ids(expanded).slice(0, collapsed.length), `collapsed is a prefix of expanded (size ${size})`);
       assert.equal(collapsed.length, Math.min(RULES.castCollapsed, size));
@@ -229,8 +266,8 @@ import { sideRoles, pickLanes, visibleCast } from '../src/model.js';
       assert.ok(!ids(lanes.cast).includes(999), 'root never listed');
       const pool = new Set(cast.filter((p) => p.id !== 999).slice(0, RULES.castPool).map((p) => p.id));
       assert.ok(lanes.cast.every((p) => pool.has(p.id)), 'only the first castPool billed are considered');
-      const pops = lanes.cast.map((p) => cast.find((c) => c.id === p.id).popularity);
-      assert.deepEqual(pops, [...pops].sort((a, b) => b - a), 'ordered by popularity');
+      const billing = lanes.cast.map((p) => p.billing);
+      assert.deepEqual(billing, billing.map((_, i) => i), 'the pool keeps billing order');
     }
   }
 }
@@ -247,6 +284,7 @@ console.log('slot and co-star tests passed');
     { id: 'm3', pop: 30, votes: 1, collection: null },
     { id: 'm4', pop: null, votes: 900, collection: null },
   ];
+  RULES.countSequelsSeparately = false; // franchise ranking applies when a collection is one project
   const sc = popularityScores(W);
   assert.deepEqual(sc.get('m1'), { proj: 50, own: 10 }, 'franchise film ranks by the collection best');
   assert.equal(sc.get('m2').proj, 50);
@@ -254,18 +292,20 @@ console.log('slot and co-star tests passed');
   assert.equal(sc.get('m4').own, 900, 'falls back to vote_count without popularity');
   const order = [...W].sort((a, b) => sc.get(b.id).proj - sc.get(a.id).proj || sc.get(b.id).own - sc.get(a.id).own).map((w) => w.id);
   assert.deepEqual(order, ['m4', 'm2', 'm1', 'm3'], 'franchise films stay adjacent');
+  RULES.countSequelsSeparately = true;
+  assert.deepEqual(popularityScores(W).get('m1'), { proj: 10, own: 10 }, 'default: each film ranks on its own');
 
   const A24a = { id: 41077, name: 'A24' };
   const A24b = { id: 293354, name: 'A24' };
   const counts = studioCounts([
     { id: 'm1', collection: null, studio: A24a },
     { id: 'm2', collection: null, studio: A24b },
-    { id: 'm3', collection: { id: 9 }, studio: { id: 174, name: 'Warner Bros. Pictures' } },
-    { id: 'm4', collection: { id: 9 }, studio: { id: 17, name: 'Warner Bros. Entertainment' } },
+    { id: 'm3', collection: { id: 9 }, studio: { id: 174, name: 'Warner Bros.' } },
+    { id: 'm4', collection: { id: 9 }, studio: { id: 17, name: 'Warner Bros.' } },
     { id: 'm5', collection: null, studio: null },
   ]);
-  assert.equal(counts.get('A24'), 2, 'both A24 ids count as one studio');
-  assert.equal(counts.get('Warner Bros.'), 1, 'a franchise counts once');
+  assert.equal(counts.get('A24'), 2, 'counts by the displayed label');
+  assert.equal(counts.get('Warner Bros.'), 2, 'sequels count separately');
   console.log('popularity and studio count tests passed');
 }
 
@@ -283,9 +323,35 @@ console.log('slot and co-star tests passed');
   ] });
   const vis = new Set(['m1', 'm2', 'm3', 'm4', 'm5']);
   const r = rankedConnections(prof, vis);
-  // Ann and Bob tie on 3 projects; Bob's most recent shared year (2020) beats Ann's (2010). Dee's two films are one franchise.
-  assert.deepEqual(r.map((x) => x.name), ['Bob', 'Ann', 'Cy'], 'by projects, then most recent year; a franchise counts once');
-  assert.deepEqual(r.map((x) => x.projects), [3, 3, 2]);
+  // Ann and Bob tie on 3 projects; Bob's most recent shared year (2020) beats Ann's (2010).
+  // Dee's two franchise films count as two projects (sequels separate) and are more recent than Cy's.
+  assert.deepEqual(r.map((x) => x.name), ['Bob', 'Ann', 'Dee', 'Cy'], 'by projects, then most recent year');
+  assert.deepEqual(r.map((x) => x.projects), [3, 3, 2, 2]);
+  RULES.countSequelsSeparately = false;
+  assert.deepEqual(rankedConnections(prof, vis).map((x) => x.name), ['Bob', 'Ann', 'Cy'], 'switch off: a franchise counts once');
+  RULES.countSequelsSeparately = true;
   assert.equal(r[0].last, 2020);
   console.log('ranked connections tests passed');
 }
+
+/* ---- co-stars order: lead, then connections, then billing (one switch) ---- */
+{
+  const { RULES } = await import('../src/config.js');
+  const { orderCoStars } = await import('../src/model.js');
+  const pool = [
+    { id: 1, billing: 0, popularity: 1 },
+    { id: 2, billing: 1, popularity: 9 },
+    { id: 3, billing: 2, popularity: 5 },
+    { id: 4, billing: 3, popularity: 7 },
+    { id: 5, billing: 4, popularity: 2 },
+  ];
+  const together = { 1: 0, 2: 0, 3: 2, 4: 4, 5: 2 };
+  const ids = (l) => l.map((p) => p.id);
+  assert.deepEqual(ids(orderCoStars(pool, (id) => together[id])), [1, 4, 3, 5, 2], 'lead first, then connections by projects then billing, then billing');
+  assert.deepEqual(ids(orderCoStars([{ ...pool[0] }, ...pool.slice(1)], (id) => (id === 1 ? 5 : 0))), [1, 2, 3, 4, 5], 'a connected lead stays first');
+  RULES.coStarsConnectionsFirst = false;
+  assert.deepEqual(ids(orderCoStars(pool, (id) => together[id])), [2, 4, 3, 5, 1], 'switch off: by TMDB popularity');
+  RULES.coStarsConnectionsFirst = true;
+  console.log('co-star order tests passed');
+}
+

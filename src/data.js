@@ -33,6 +33,7 @@ export async function getProfile(id, onProgress) {
         movie: T.movieWithCredits,
         tv: T.tvWithCredits,
         tvCredit: (c) => T.api('/credit/' + c),
+        season: T.seasonCredits,
       },
     });
   }
@@ -41,10 +42,11 @@ export async function getProfile(id, onProgress) {
   return prof;
 }
 
-/* Dev aid for tuning src/studios.js: which films got no "Produced by" chip, and what TMDB listed for them. */
+/* Dev aid for tuning src/studios.js: films whose producer came from the fallback (no allowlisted company). */
 function logStudioGaps(prof) {
-  const films = prof.works.filter((w) => w.kind === 'film' && !w.minor);
+  const films = prof.works.filter((w) => w.kind === 'film');
+  const fallback = films.filter((w) => w.studio && !w.studio.listed);
   const empty = films.filter((w) => !w.studio);
-  console.info('[studios] ' + prof.name + ': ' + empty.length + ' of ' + films.length + ' films have no notable producer');
-  if (empty.length) console.table(empty.map((w) => ({ film: w.title, companies: (w.companies || []).map((c) => c.id + ' ' + c.name).join(', ') })));
+  console.info('[studios] ' + prof.name + ': ' + fallback.length + ' of ' + films.length + ' films use a fallback producer, ' + empty.length + ' have none on TMDB');
+  if (fallback.length) console.table(fallback.map((w) => ({ film: w.title, shown: w.studio.name, companies: (w.companies || []).map((c) => c.id + ' ' + c.name).join(', ') })));
 }

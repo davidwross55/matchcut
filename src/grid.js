@@ -1,6 +1,5 @@
 import { img } from './tmdb.js';
-import { projectsWith, closestCollaborators, sideRoles, projectCount, lifeSpan, visibleCast, popularityScores, studioCounts, rankedConnections } from './model.js';
-import { studioGroup } from './studios.js';
+import { projectsWith, closestCollaborators, sideRoles, projectCount, lifeSpan, visibleCast, popularityScores, studioCounts, rankedConnections, orderCoStars, collectionLabel } from './model.js';
 import { RULES } from './config.js';
 
 /* Faces and poster placeholders are gray by default. Set true for the tinted variant. */
@@ -72,13 +71,53 @@ function avatar(name, photo, size) {
   return a;
 }
 
-/* Work types in the key: regular films, TV, and minor films (below the vote floor). */
-export const typeOf = (w) => (w.kind === 'tv' ? 'tv' : w.minor ? 'minor' : 'film');
+/* Work types in the key. */
+export const typeOf = (w) => (w.kind === 'tv' ? 'tv' : 'film');
 const TYPES = [
   ['film', 'Film'],
   ['tv', 'TV'],
-  ['minor', 'Minor'],
 ];
+
+/*
+ * Hero name: two balanced lines split at a word boundary (never inside a word), sized to the name column's inner
+ * width. Multi-word names: at most 72px; one-word names: one line, up to 96px. Minimum 40px. Re-fit when fonts
+ * load and when the column resizes. The name area is a fixed 244px, so this never shifts layout.
+ */
+function fitName(h1, name) {
+  const cs = getComputedStyle(h1);
+  const inner = h1.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+  if (inner <= 0) return;
+  const probe = document.createElement('span');
+  probe.style.cssText = 'position:absolute;left:-9999px;top:0;visibility:hidden;white-space:nowrap;font-size:100px;font-weight:600;letter-spacing:-0.05em;font-family:' + cs.fontFamily;
+  document.body.append(probe);
+  const width = (t) => {
+    probe.textContent = t;
+    return probe.getBoundingClientRect().width;
+  };
+  const words = name.trim().split(/\s+/);
+  let lines = [words.join(' ')];
+  if (words.length > 1) {
+    let best = Infinity;
+    for (let k = 1; k < words.length; k++) {
+      const pair = [words.slice(0, k).join(' '), words.slice(k).join(' ')];
+      const widest = Math.max(...pair.map(width));
+      if (widest < best) {
+        best = widest;
+        lines = pair;
+      }
+    }
+  }
+  const widest = Math.max(...lines.map(width));
+  probe.remove();
+  const max = words.length > 1 ? 72 : 96;
+  const size = Math.max(40, Math.min(max, Math.floor(((100 * inner) / widest) * 0.98)));
+  h1.replaceChildren();
+  lines.forEach((l, i) => {
+    if (i) h1.append(document.createElement('br'));
+    h1.append(l);
+  });
+  h1.style.fontSize = size + 'px';
+}
 
 /*
  * Profile hero band, a fixed 400px row on the 220px grid: portrait (220) | name + 2x2 stats (440) | strip (rest).
@@ -126,10 +165,18 @@ export function hero(profile, strip) {
   const name = el('h1', 'hero-name', profile.name);
   mid.append(name, dl);
   h.append(ph, mid, strip);
-  /* Long names step down from 72px until they fit the 244px name area. */
-  requestAnimationFrame(() => {
-    for (let fs = 72; fs > 36 && name.scrollHeight > name.clientHeight + 1; fs -= 6) name.style.fontSize = fs - 6 + 'px';
-  });
+  const fit = () => fitName(name, profile.name);
+  requestAnimationFrame(fit);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
+  if (window.ResizeObserver) {
+    let lastW = 0;
+    new ResizeObserver(() => {
+      if (name.clientWidth !== lastW) {
+        lastW = name.clientWidth;
+        fit();
+      }
+    }).observe(name);
+  }
   return h;
 }
 
@@ -180,13 +227,33 @@ export function draw(ui, profile, opts) {
   const chips = el('div', 'kcs');
   chips.setAttribute('role', 'group');
   chips.setAttribute('aria-label', 'Show work types');
+  /* At least one type stays on. A type with no credits is disabled and the other is locked on. */
+  const have = Object.fromEntries(TYPES.map(([t]) => [t, profile.works.filter((w) => typeOf(w) === t).length]));
+  const on = Object.fromEntries(TYPES.map(([t]) => [t, !!show[t] && have[t] > 0]));
+  if (!on.film && !on.tv) TYPES.forEach(([t]) => (on[t] = have[t] > 0));
   TYPES.forEach(([t, label]) => {
-    const n = profile.works.filter((w) => typeOf(w) === t).length;
     const b = el('button', 'kc lab ' + t);
     b.type = 'button';
-    b.setAttribute('aria-pressed', String(!!show[t]));
-    b.append(el('i', 'ks'), label + ' ', el('span', 'kn', String(n)));
-    b.onclick = () => onToggle(t);
+    b.setAttribute('aria-pressed', String(on[t]));
+    b.append(el('i', 'ks'), label + ' ', el('span', 'kn', String(have[t])));
+    const empty = !have[t];
+    const locked = on[t] && TYPES.every(([o]) => o === t || !on[o]);
+    if (empty) {
+      b.disabled = true;
+      b.classList.add('off');
+    } else if (locked) {
+      b.setAttribute('aria-disabled', 'true');
+      b.dataset.tip = 'At least one type stays on';
+    }
+    b.onclick = () => {
+      if (locked) {
+        b.classList.add('tip');
+        clearTimeout(b._t);
+        b._t = setTimeout(() => b.classList.remove('tip'), 1600);
+        return;
+      }
+      onToggle(t);
+    };
     chips.append(b);
   });
   const ord = el('div', 'ord');
@@ -207,7 +274,7 @@ export function draw(ui, profile, opts) {
   ord.append(seg);
   key.append(chips, ord);
 
-  const works = profile.works.filter((w) => show[typeOf(w)]);
+  const works = profile.works.filter((w) => on[typeOf(w)]);
   const vis = new Set(works.map((w) => w.id));
   const isActor = profile.dept === 'Acting' || !profile.dept;
   const projCache = new Map();
@@ -220,7 +287,7 @@ export function draw(ui, profile, opts) {
   /* Columns: chronological (year on the first column of a year) or by popularity (rank and year on every column). */
   const cols = [];
   works.forEach((w) => {
-    if (w.seasons) w.seasons.forEach((s, i) => cols.push({ w, d: s.d, sub: s.label, first: i === 0 }));
+    if (w.seasons) w.seasons.forEach((s, i) => cols.push({ w, d: s.d, sub: s.label, first: i === 0, season: s }));
     else cols.push({ w, d: w.d, first: true });
   });
   if (order === 'pop') {
@@ -234,6 +301,9 @@ export function draw(ui, profile, opts) {
   /* Every column gets a label. Chronological: the year, muted on the first film of a year, dim on repeats. */
   const colLabel = (c, i) => (order === 'pop' ? '#' + (i + 1) + ' · ' + Math.floor(c.d) : String(Math.floor(c.d)));
 
+  /* People on a column: a season's own credits, else (first season / films) the work's lanes. */
+  const lanesOf = (c) => (c.season && c.season.lanes) || (c.first ? c.w.lanes : null);
+
   const grid = el('div', 'gr');
   grid.style.gridTemplateColumns = LAB_W + 'px repeat(' + cols.length + ', ' + COL_W + 'px)';
   let rows = 0;
@@ -241,7 +311,7 @@ export function draw(ui, profile, opts) {
   /* The whole person row (face, name, sub line) is one button. With RULES.minTogetherForDrawer+ projects together
      it opens/switches the drawer; otherwise it opens their profile. The root is never in a lane. */
   function person(p, wid, lane, sub) {
-    const n = el('button', 'pp');
+    const n = el('button', 'pp mc-row');
     n.type = 'button';
     n.dataset.pid = String(p.id);
     n.dataset.wid = wid;
@@ -255,7 +325,9 @@ export function draw(ui, profile, opts) {
       n.setAttribute('aria-label', p.name + ', ' + c + (c === 1 ? ' project' : ' projects') + ' together. Show shared projects');
     } else n.setAttribute('aria-label', p.name + '. Open their profile');
     const t = el('span', 'pt');
-    t.append(el('span', 'nmx', p.name));
+    const nm = el('span', 'nmx');
+    nm.append(el('span', 'mc-link', p.name)); // inline, so the animated underline follows the text
+    t.append(nm);
     if (sub) t.append(el('span', 'psub', sub));
     n.append(a, t);
     n.onclick = () => {
@@ -285,7 +357,12 @@ export function draw(ui, profile, opts) {
     (cell, c) => {
       cell.classList.add('hd', typeOf(c.w) + 'c');
       const box = el('div', 'hdb');
-      box.append(poster(c.w, 116, 174), el('div', 'tt', c.w.title));
+      const po = poster(c.w, 116, 174);
+      box.append(po, el('div', 'tt', c.w.title));
+      if (c.w.upcoming) {
+        po.classList.add('upc');
+        box.append(el('div', 'upc-tag', 'Upcoming'));
+      }
       if (c.sub) box.append(el('div', 'rl', c.sub));
       if (c.w.role && c.first) box.append(el('div', 'rl', c.w.role));
       cell.appendChild(box);
@@ -301,11 +378,11 @@ export function draw(ui, profile, opts) {
     ['mu', 'Music by'],
   ];
   lanes.forEach(([lane, label]) => {
-    if (!cols.some((c) => c.first && c.w.lanes[lane].length)) return;
+    if (!cols.some((c) => (lanesOf(c) || {})[lane]?.length)) return;
     let labelNode = null;
-    if (lane === 'cast' && cols.some((c) => c.first && c.w.lanes.cast.length > RULES.castCollapsed)) {
+    if (lane === 'cast' && cols.some((c) => (lanesOf(c) || {}).cast?.length > RULES.castCollapsed)) {
       labelNode = el('div', 'lbw');
-      const more = el('button', 'more', castExpanded ? 'Show fewer' : 'Show more');
+      const more = el('button', 'more mc-link', castExpanded ? 'Show fewer' : 'Show more');
       more.type = 'button';
       more.setAttribute('aria-expanded', String(!!castExpanded));
       more.onclick = onToggleCast;
@@ -314,8 +391,10 @@ export function draw(ui, profile, opts) {
     row(
       label,
       (cell, c) => {
-        if (!c.first) return;
-        const list = lane === 'cast' ? visibleCast(c.w.lanes.cast, castExpanded) : c.w.lanes[lane];
+        const L = lanesOf(c);
+        if (!L) return;
+        /* Co-stars: lead first, then connected co-stars, then billing (orderCoStars; one RULES switch reverts it). */
+        const list = lane === 'cast' ? visibleCast(orderCoStars(L.cast, count), castExpanded) : L[lane];
         /* Character names only for cast, and only real ones ("as …"), in mono. */
         list.forEach((p) => cell.appendChild(person(p, c.w.id, lane, lane === 'cast' && /^as /.test(p.role || '') ? p.role : null)));
       },
@@ -330,7 +409,7 @@ export function draw(ui, profile, opts) {
       (cell, c) => {
         if (!c.first || !c.w.studio) return;
         const co = el('div', 'co', c.w.studio.name);
-        const n = counts.get(studioGroup(c.w.studio.id)) || 1;
+        const n = counts.get(c.w.studio.name) || 1;
         co.append(el('span', 'con', String(n)));
         co.title = n + (n === 1 ? ' project' : ' projects') + ' with ' + profile.name;
         cell.appendChild(co);
@@ -367,14 +446,16 @@ export function draw(ui, profile, opts) {
       e.append(ring, t);
       return e;
     }
-    const b = el('button', 'cct');
+    const b = el('button', 'cct mc-row');
     b.type = 'button';
     b.dataset.pid = String(p.id);
     b.setAttribute('aria-pressed', String(!!pin && pin.pid === p.id));
     const years = span(p.first, p.last);
     b.setAttribute('aria-label', p.label + ' ' + p.name + ', ' + p.projects + ' projects together, ' + years + '. Show shared projects');
     const t = el('span', 'cct-t');
-    t.append(el('span', 'cct-role lab', p.label), el('span', 'cct-name', p.name), el('span', 'cct-sub', p.projects + ' · ' + years));
+    const nm = el('span', 'cct-name');
+    nm.append(el('span', 'mc-link', p.name));
+    t.append(el('span', 'cct-role lab', p.label), nm, el('span', 'cct-sub', p.projects + ' · ' + years));
     b.append(ring(avatar(p.name, p.photo, 44), count(p.id)), t);
     b.onclick = () => onPin({ pid: p.id, label: p.label, origin: 'strip' });
     return b;
@@ -383,7 +464,6 @@ export function draw(ui, profile, opts) {
   castTiles.replaceChildren(...slots.slice(2).map((p, i) => tile(p, i, 'cast')));
 
   /* ---- drawer ---- */
-  drawer.hidden = !pin;
   /* Connections: every ringed collaborator, ranked by projects together. The stepper walks this list and wraps. */
   const ranked = pin ? rankedConnections(profile, vis) : [];
   const at = pin ? ranked.findIndex((p) => p.id === pin.pid) : -1;
@@ -398,8 +478,9 @@ export function draw(ui, profile, opts) {
   if (pin) renderDrawer(drawer, profile, pin, groups, { onClose, href, step, rank: at + 1, total: ranked.length });
 
   /* ---- overview: a CSS grid of N equal tracks (repeat(N, minmax(0, 1fr)), 2px gaps), so squares are equidistant by
-     construction and nothing has a fixed width. Row 1 squares, row 2 shared-film ticks, row 3 labels (a label spans k
-     tracks so it has room; labels are thinned so they never collide). The viewport box is an overlay in track units. ---- */
+     construction and nothing has a fixed width. Row 1 squares (amber = shared with the pinned person), row 2 labels
+     (each spans k tracks so it fits; thinned so they never collide). Over it: a crop-mark frame for the visible
+     part of the timeline, squares outside it at 40%, and a range label above the frame. ---- */
   const N = cols.length;
   const GAP = 2;
   ovi.replaceChildren();
@@ -411,12 +492,12 @@ export function draw(ui, profile, opts) {
     node.style.gridColumn = col + 1 + ' / span ' + n;
     node.style.gridRow = String(row);
     ovi.appendChild(node);
+    return node;
   };
-  cols.forEach((c, i) => {
-    const r = el('div', 'ob ' + typeOf(c.w));
+  const squares = cols.map((c, i) => {
+    const r = el('div', 'ob ' + typeOf(c.w) + (shared.has(c.w.id) ? ' acc' : ''));
     r.title = (order === 'pop' ? '#' + (i + 1) + ' · ' : '') + c.w.title + ' (' + Math.floor(c.d) + ')';
-    at2(r, i, 1);
-    if (shared.has(c.w.id)) at2(el('div', 'osh'), i, 2);
+    return at2(r, i, 1);
   });
   /* Chronological: years at the first column of each year. Popularity: rank landmarks #1, #10, #20, … */
   const wanted = cols
@@ -427,35 +508,66 @@ export function draw(ui, profile, opts) {
   wanted.forEach(([i, label]) => {
     const k = labelSpan(label);
     if (i < free || i + k > N) return;
-    at2(el('div', 'oy', label), i, 3, k);
+    at2(el('div', 'oy', label), i, 2, k);
     free = i + k;
   });
+  /* "Together" legend under the OVERVIEW label while someone is pinned. */
+  const legend = ov.closest('.ovb') && ov.closest('.ovb').querySelector('.ovt');
+  if (legend) legend.hidden = !pin;
+  let ovRange = ov.querySelector('.ovr');
+  if (!ovRange) {
+    ovRange = el('div', 'ovr');
+    ov.append(ovRange);
+  }
 
+  const drawerOpen = () => drawer.classList.contains('open');
   function updVp() {
     if (!N) {
       vp.style.width = '0';
+      ovRange.textContent = '';
       return;
     }
     let visW = sc.clientWidth - LAB_W;
-    if (!drawer.hidden) visW -= Math.max(0, sc.getBoundingClientRect().right - drawer.getBoundingClientRect().left);
+    if (drawerOpen()) visW -= Math.max(0, sc.getBoundingClientRect().right - drawer.getBoundingClientRect().left);
     const v = Math.min(N, Math.max(0.5, visW / COL_W));
-    const x = Math.min(sc.scrollLeft / COL_W, N - v);
+    const x = Math.max(0, Math.min(sc.scrollLeft / COL_W, N - v));
     const pitch = '(100% + ' + GAP + 'px) / ' + N;
     vp.style.left = 'calc(' + pitch + ' * ' + x.toFixed(4) + ')';
     vp.style.width = 'calc(' + pitch + ' * ' + v.toFixed(4) + ' - ' + GAP + 'px)';
+    /* squares fully outside the frame fade to 40% (shared squares stay full) */
+    squares.forEach((q, i) => q.classList.toggle('out', i + 1 <= x + 0.001 || i >= x + v - 0.001));
+    const fi = Math.floor(x + 0.001);
+    const li = Math.max(fi, Math.min(N - 1, Math.ceil(x + v - 0.001) - 1));
+    if (order === 'pop') ovRange.textContent = '#' + (fi + 1) + ' – #' + (li + 1);
+    else {
+      const ys = cols.slice(fi, li + 1).map((c) => Math.floor(c.d));
+      const a = Math.min(...ys);
+      const b = Math.max(...ys);
+      ovRange.textContent = a === b ? String(a) : a + ' – ' + b;
+    }
+    /* the label starts at the frame's left edge, shifted left if it would run past the strip */
+    const pitchPx = (ov.clientWidth + GAP) / N;
+    const labelW = ovRange.textContent.length * 6.2;
+    ovRange.style.left = Math.max(0, Math.min(x * pitchPx, ov.clientWidth - labelW)) + 'px';
   }
   sc.onscroll = updVp;
   updVp();
 
+  /* Drag the frame, or click the strip to jump there (centred). Smooth, no snapping. */
   let dragOff = null;
   const colAt = (e) => ((e.clientX - ov.getBoundingClientRect().left) / ((ov.clientWidth || 1) + GAP)) * N;
+  const visCols = () => {
+    let visW = sc.clientWidth - LAB_W;
+    if (drawerOpen()) visW -= Math.max(0, sc.getBoundingClientRect().right - drawer.getBoundingClientRect().left);
+    return Math.max(0.5, visW / COL_W);
+  };
   const apply = (x) => (sc.scrollLeft = (x - dragOff) * COL_W);
   ov.onpointerdown = (e) => {
     if (!N) return;
     ov.setPointerCapture(e.pointerId);
     const x = colAt(e);
     const vl = sc.scrollLeft / COL_W;
-    const vw = Math.max(0.5, (sc.clientWidth - LAB_W) / COL_W);
+    const vw = visCols();
     if (x >= vl && x <= vl + vw) dragOff = x - vl;
     else {
       dragOff = vw / 2;
@@ -473,7 +585,7 @@ export function draw(ui, profile, opts) {
   ov.onpointerup = end;
   ov.onpointercancel = end;
 
-  st.textContent = works.length ? hint : 'Nothing to show. Turn on Film, TV or Minor above.';
+  st.textContent = works.length ? hint : 'Nothing to show for this person yet.';
   return { updVp };
 }
 
@@ -499,6 +611,9 @@ function poster(w, wd, ht) {
 function renderDrawer(dr, profile, pin, groups, { onClose, href, step, rank, total }) {
   const info = profile.people.get(pin.pid) || {};
   const name = info.name || '';
+  /* Switching person while open crossfades the content; the frame stays still. */
+  const swap = dr.dataset.pid && dr.dataset.pid !== String(pin.pid) && dr.classList.contains('open');
+  dr.dataset.pid = String(pin.pid);
   dr.replaceChildren();
   const head = el('div', 'dr-head');
   const x = el('button', 'dr-x', '×');
@@ -531,8 +646,11 @@ function renderDrawer(dr, profile, pin, groups, { onClose, href, step, rank, tot
   const who = el('div', 'dr-who');
   const av = ring(avatar(name, info.photo, 64), groups.length);
   const t = el('div', 'dr-wt');
-  const nm = el('h3', 'dr-name', name);
+  const nm = el('h3', 'dr-name');
   nm.id = 'dr-name';
+  const nmLink = el('a', 'mc-link', name);
+  nmLink.href = href(pin.pid);
+  nm.append(nmLink);
   const yrs = groups.length ? span(Math.min(...groups.map((g) => g.first)), Math.max(...groups.map((g) => g.last))) : '';
   t.append(
     el('div', 'lab dr-role', pin.label || ''),
@@ -545,6 +663,10 @@ function renderDrawer(dr, profile, pin, groups, { onClose, href, step, rank, tot
 
   const rootFirst = firstName(profile.name);
   const theirFirst = firstName(name);
+  /* One row per project: a film by its own title (sequels separate), a series once with its season range.
+     The collection shows only as a secondary tag, and only when 2+ shared films are in the same collection. */
+  const perCollection = new Map();
+  groups.forEach((g) => g.collection && perCollection.set(g.collection.id, (perCollection.get(g.collection.id) || 0) + 1));
   groups.forEach((g) => {
     const a0 = g.apps[0];
     const w = a0.work;
@@ -552,7 +674,10 @@ function renderDrawer(dr, profile, pin, groups, { onClose, href, step, rank, tot
     const tx = el('div', 'dr-rt');
     const kind = w.kind === 'tv' ? 'TV' : 'Film';
     const many = g.isCollection && g.apps.length > 1 ? ' · ' + g.apps.length + ' films' : '';
-    tx.append(el('div', 'dr-cap', kind + ' · ' + span(g.first, g.last) + many), el('div', 'dr-title', g.name));
+    const nums = (w.seasons || []).map((x) => x.n).filter(Boolean);
+    const seasons = nums.length > 1 ? ' · Seasons ' + Math.min(...nums) + '–' + Math.max(...nums) : nums.length ? ' · Season ' + nums[0] : '';
+    tx.append(el('div', 'dr-cap', kind + ' · ' + span(g.first, g.last) + many + seasons), el('div', 'dr-title', g.name));
+    if (!g.isCollection && g.collection && perCollection.get(g.collection.id) > 1) tx.append(el('div', 'dr-coll', 'Part of ' + collectionLabel(g.collection.name) + ' collection'));
     if (w.role) tx.append(el('div', 'dr-line', rootFirst + ': ' + w.role));
     const theirs = (a0.roles && a0.roles.length ? a0.roles : [a0.role]).filter(Boolean).join(' · ');
     if (theirs) tx.append(el('div', 'dr-line', theirFirst + ': ' + theirs));
@@ -560,9 +685,10 @@ function renderDrawer(dr, profile, pin, groups, { onClose, href, step, rank, tot
     body.append(r);
   });
 
-  const foot = el('a', 'dr-foot');
+  const foot = el('a', 'dr-foot mc-row');
   foot.href = href(pin.pid);
-  foot.append(el('span', null, 'View ' + name + '’s profile'), el('span', 'dr-arr', '→'));
+  foot.append(el('span', 'mc-link', 'View ' + name + '’s profile'), el('span', 'dr-arr', '→'));
   dr.setAttribute('aria-labelledby', 'dr-name');
+  if (swap) [body, foot].forEach((n) => n.classList.add('swap'));
   dr.append(head, body, foot);
 }

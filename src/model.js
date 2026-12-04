@@ -1,5 +1,5 @@
 import { RULES } from './config.js';
-import { pickStudio, studioGroup } from './studios.js';
+import { pickStudio } from './studios.js';
 
 const DEPT_JOBS = {
   Directing: ['Director'],
@@ -11,6 +11,10 @@ const DEPT_JOBS = {
 };
 const TV_SKIP_GENRES = [10767, 10763, 10764];
 const SELF = /\b(self|himself|herself|themselves|archive footage)\b/i;
+/* Award shows rarely carry a usable genre, so they are matched by title. */
+const AWARD_SHOW = /\b(academy awards|oscars|golden globe|emmy awards|tony awards|grammy|bafta|awards)\b/i;
+/* Credits that count under rule 4 at any vote count (shorts under RULES.minRuntimeCreator minutes are dropped later). */
+const CREATOR_JOBS = ['Director', 'Screenplay', 'Writer', 'Creator', 'Showrunner', 'Teleplay'];
 const WRITER_JOBS = ['Screenplay', 'Writer', 'Teleplay', 'Story', 'Creator'];
 const MUSIC_JOBS = ['Original Music Composer', 'Music', 'Composer'];
 /* Crew whose credits go into the person index (byPerson). Editors are indexed for the strip but get no grid lane. */
@@ -30,45 +34,77 @@ export function deptLabel(dept) {
   );
 }
 
-export function selectCredits(combined, dept) {
+/*
+ * Which credits become works. Always excluded: Self/archive credits, talk/news/reality TV, award shows, credits with
+ * no date, and anything scheduled further out than RULES.recentFutureMonths. A credit is kept if ANY of:
+ *   1. votes: film vote_count >= minVotesFilm, TV vote_count >= minVotesTv;
+ *   2. recent: within the last recentPastMonths or next recentFutureMonths, and popularity >= minPopularityRecent;
+ *   3. top billed: film cast order <= topBilledOrder on a title with vote_count >= topBilledMinVotes;
+ *   4. creator: director / writer / creator / showrunner, any votes (buildProfile drops creator-only films
+ *      shorter than minRuntimeCreator minutes once the runtime is known).
+ * TV cast also needs minEpisodesTv episodes, so single guest spots on big shows stay out.
+ * Each work records why it was kept (`why`) and whether it is still unreleased (`upcoming`).
+ */
+export function selectCredits(combined, dept, today = new Date()) {
   const byKey = new Map();
-  const put = (kind, c, role) => {
+  const iso = (d) => d.toISOString().slice(0, 10);
+  const shift = (months) => {
+    const d = new Date(today);
+    d.setMonth(d.getMonth() + months);
+    return iso(d);
+  };
+  const now = iso(today);
+  const pastEdge = shift(-RULES.recentPastMonths);
+  const futureEdge = shift(RULES.recentFutureMonths);
+
+  const reasons = (kind, c, isCast, job) => {
+    const date = kind === 'tv' ? c.first_air_date : c.release_date;
+    if (!date || date > futureEdge) return null;
+    if (AWARD_SHOW.test(c.title || c.name || '')) return null;
+    const votes = c.vote_count || 0;
+    const why = [];
+    if (votes >= (kind === 'tv' ? RULES.minVotesTv : RULES.minVotesFilm)) why.push('votes');
+    if (date >= pastEdge && (c.popularity || 0) >= RULES.minPopularityRecent) why.push('recent');
+    if (isCast && kind === 'movie' && typeof c.order === 'number' && c.order <= RULES.topBilledOrder && votes >= RULES.topBilledMinVotes) why.push('billing');
+    if (!isCast && CREATOR_JOBS.includes(job)) why.push('creator');
+    return why.length ? why : null;
+  };
+
+  const put = (kind, c, role, why) => {
     const id = (kind === 'tv' ? 't' : 'm') + c.id;
     let w = byKey.get(id);
     if (!w) {
+      const date = kind === 'tv' ? c.first_air_date : c.release_date;
       w = {
         id,
         tmdbId: c.id,
         kind,
         title: c.title || c.name,
-        date: kind === 'tv' ? c.first_air_date : c.release_date,
+        date,
         poster: c.poster_path || null,
         votes: c.vote_count || 0,
         pop: typeof c.popularity === 'number' ? c.popularity : null,
-        /* below the vote floor: kept (and fetched) so the Minor key chip can reveal it without refetching */
-        minor: kind === 'movie' && (c.vote_count || 0) < RULES.minVotesFilm,
+        upcoming: date > now,
+        why: [],
         roles: [],
         creditIds: [],
       };
       byKey.set(id, w);
     }
+    why.forEach((r) => w.why.includes(r) || w.why.push(r));
     if (role && !w.roles.includes(role)) w.roles.push(role);
     if (c.credit_id) w.creditIds.push(c.credit_id);
   };
 
+  const tvOk = (c) => !(c.genre_ids || []).some((g) => TV_SKIP_GENRES.includes(g));
   const includeCast = !dept || dept === 'Acting';
   if (includeCast) {
     (combined.cast || []).forEach((c) => {
       const kind = c.media_type === 'tv' ? 'tv' : 'movie';
       if (SELF.test(c.character || '')) return;
-      if (kind === 'movie') {
-        if (!c.release_date) return;
-      } else {
-        if (!c.first_air_date) return;
-        if ((c.genre_ids || []).some((g) => TV_SKIP_GENRES.includes(g))) return;
-        if ((c.episode_count || 0) < RULES.minEpisodesTv) return;
-      }
-      put(kind, c, c.character ? 'as ' + c.character : 'Actor');
+      if (kind === 'tv' && (!tvOk(c) || (c.episode_count || 0) < RULES.minEpisodesTv)) return;
+      const why = reasons(kind, c, true);
+      if (why) put(kind, c, c.character ? 'as ' + c.character : 'Actor', why);
     });
   }
 
@@ -76,21 +112,16 @@ export function selectCredits(combined, dept) {
   (combined.crew || []).forEach((c) => {
     if (!jobs.includes(c.job)) return;
     const kind = c.media_type === 'tv' ? 'tv' : 'movie';
-    if (kind === 'movie') {
-      if (!c.release_date) return;
-    } else {
-      if (!c.first_air_date) return;
-      if ((c.genre_ids || []).some((g) => TV_SKIP_GENRES.includes(g))) return;
-      if ((c.episode_count || 0) < RULES.minEpisodesTv) return;
-    }
-    put(kind, c, c.job);
+    if (kind === 'tv' && (!tvOk(c) || (c.episode_count || 0) < RULES.minEpisodesTv)) return;
+    const why = reasons(kind, c, false, c.job);
+    if (why) put(kind, c, c.job, why);
   });
 
-  const byVotes = (a, b) => b.votes - a.votes;
-  const all = [...byKey.values()];
-  const main = all.filter((w) => !w.minor).sort(byVotes).slice(0, RULES.maxWorks);
-  const minor = all.filter((w) => w.minor).sort(byVotes).slice(0, RULES.maxMinor);
-  return [...main, ...minor];
+  /* Cap: the maxWorks most-voted, plus every recent credit (new and upcoming work has few votes by nature). */
+  const all = [...byKey.values()].sort((a, b) => b.votes - a.votes);
+  const keep = new Set(all.slice(0, RULES.maxWorks));
+  all.forEach((w) => w.why.includes('recent') && keep.add(w));
+  return all.filter((w) => keep.has(w));
 }
 
 export function pickLanes(kind, credits, rootId) {
@@ -109,12 +140,8 @@ export function pickLanes(kind, credits, rootId) {
     crewList = (credits.crew || []).map((p) => ({ ...p, eps: 1 }));
   }
 
-  // first castPool billed (root excluded) -> by popularity -> top castExpanded. Collapsed view = visibleCast(prefix).
-  const top = castList
-    .filter((p) => p.id !== rootId)
-    .slice(0, RULES.castPool)
-    .sort((a, b) => (b.popularity || 0) - (a.popularity || 0))
-    .slice(0, RULES.castExpanded);
+  // The first castPool billed (root excluded), in billing order. orderCoStars picks and orders the lane from it.
+  const billed = castList.filter((p) => p.id !== rootId).slice(0, RULES.castPool);
 
   const pick = (jobs, n) => {
     const seen = new Set();
@@ -135,7 +162,7 @@ export function pickLanes(kind, credits, rootId) {
 
   return {
     lanes: {
-      cast: top.map((p) => person(p, p.role)),
+      cast: billed.map((p, i) => ({ ...person(p, p.role), billing: i, popularity: p.popularity || 0 })),
       dir: pick(['Director'], 2),
       wri: pick(WRITER_JOBS, 3),
       dp: pick(['Director of Photography'], 1),
@@ -145,7 +172,25 @@ export function pickLanes(kind, credits, rootId) {
   };
 }
 
-/* The co-stars a column shows: always a prefix of lanes.cast, so expanding never reorders anyone. */
+/*
+ * Co-stars lane order, from the billing pool (lanes.cast, castPool long, billing order). One switch:
+ *   RULES.coStarsConnectionsFirst = true: the top-billed co-star first, then connected co-stars (togetherOf(id) >=
+ *   minTogether, the ring threshold) by projects together desc, then billing; then everyone else by billing.
+ *   false: the earlier rule, the pool by TMDB popularity.
+ * Returns at most castExpanded people.
+ */
+export function orderCoStars(pool, togetherOf, minTogether = 2) {
+  const list = (pool || []).map((p, i) => ({ ...p, billing: p.billing ?? i })); // mock data has no billing field
+  if (!RULES.coStarsConnectionsFirst) return list.sort((a, b) => (b.popularity || 0) - (a.popularity || 0)).slice(0, RULES.castExpanded);
+  if (!list.length) return [];
+  const [lead, ...rest] = list.sort((a, b) => a.billing - b.billing);
+  const n = (p) => togetherOf(p.id) || 0;
+  const linked = rest.filter((p) => n(p) >= minTogether).sort((a, b) => n(b) - n(a) || a.billing - b.billing);
+  const others = rest.filter((p) => n(p) < minTogether);
+  return [lead, ...linked, ...others].slice(0, RULES.castExpanded);
+}
+
+/* The co-stars a column shows: always a prefix of the ordered lane, so expanding never reorders anyone. */
 export function visibleCast(cast, expanded) {
   return (cast || []).slice(0, expanded ? RULES.castExpanded : RULES.castCollapsed);
 }
@@ -153,7 +198,7 @@ export function visibleCast(cast, expanded) {
 export function seasonsFromCredit(res, firstAirDate) {
   const seasons = ((res && res.media && res.media.seasons) || [])
     .filter((s) => s.air_date && s.season_number > 0)
-    .map((s) => ({ d: decYear(s.air_date), label: 'Season ' + s.season_number }));
+    .map((s) => ({ d: decYear(s.air_date), n: s.season_number, label: 'Season ' + s.season_number }));
   if (seasons.length) return seasons.sort((a, b) => a.d - b.d);
   return [{ d: decYear(firstAirDate), label: 'Series' }];
 }
@@ -169,9 +214,13 @@ async function pool(items, n, fn) {
   await Promise.all(Array.from({ length: Math.min(n, items.length) }, run));
 }
 
-/* A film in a TMDB collection (franchise) counts as part of one project; everything else is its own project. */
+/*
+ * What counts as a project. A TV series is always one project (its seasons are columns of one work).
+ * RULES.countSequelsSeparately = true: every film is its own project, sequels included.
+ * false: a film in a TMDB collection (franchise) counts as part of one project.
+ */
 export function projectKey(work) {
-  return work.collection ? 'c' + work.collection.id : work.id;
+  return !RULES.countSequelsSeparately && work.collection ? 'c' + work.collection.id : work.id;
 }
 
 /* Distinct projects across the given works (a franchise counts once). The hero passes ALL works, ignoring the key. */
@@ -237,7 +286,9 @@ export function projectsWith(profile, pid, vis, keep) {
     const key = projectKey(w);
     let g = groups.get(key);
     if (!g) {
-      g = { key, name: w.collection ? collectionLabel(w.collection.name) : w.title, isCollection: !!w.collection, apps: [] };
+      /* A group is one film (or, with countSequelsSeparately off, a whole franchise). */
+      const merged = key !== w.id;
+      g = { key, name: merged ? collectionLabel(w.collection.name) : w.title, isCollection: merged, collection: w.collection || null, apps: [] };
       groups.set(key, g);
     }
     g.apps.push({ ...a, work: w });
@@ -340,12 +391,12 @@ export function popularityScores(works) {
   return new Map(works.map((w) => [w.id, { proj: best.get(projectKey(w)), own: own(w) }]));
 }
 
-/* "Produced by" counts: distinct projects per studio group, across every loaded work (not the filtered view). */
+/* "Produced by" counts: distinct projects per displayed studio label, across every loaded work (not the filtered view). */
 export function studioCounts(works) {
   const seen = new Map();
   works.forEach((w) => {
     if (!w.studio) return;
-    const g = studioGroup(w.studio.id);
+    const g = w.studio.name;
     if (!seen.has(g)) seen.set(g, new Set());
     seen.get(g).add(projectKey(w));
   });
@@ -375,12 +426,28 @@ export async function buildProfile({ person, combined, fetchers, onProgress }) {
         }
         seasons = seasonsFromCredit(res, w.date);
       }
+      /* Rule 4 keeps director/writer credits at any vote count, but not shorts. */
+      if (w.why.length === 1 && w.why[0] === 'creator' && w.kind === 'movie' && details.runtime && details.runtime < RULES.minRuntimeCreator) return;
       const { lanes, everyone } = pickLanes(w.kind, credits, person.id);
+      /* Each season column gets the people credited on that season; a season with no credits falls back to the series. */
+      if (seasons && fetchers.season) {
+        await Promise.all(
+          seasons.map(async (s) => {
+            if (!s.n) return;
+            try {
+              const sc = await fetchers.season(w.tmdbId, s.n);
+              if ((sc.cast || []).length || (sc.crew || []).length) s.lanes = pickLanes('movie', sc, person.id).lanes;
+            } catch (e) {
+              /* keep the series lanes */
+            }
+          })
+        );
+      }
       const d = seasons ? seasons[0].d : decYear(w.date);
       works.push({
         id: w.id,
         kind: w.kind === 'tv' ? 'tv' : 'film',
-        minor: w.minor,
+        upcoming: w.upcoming,
         title: w.title,
         d,
         poster: w.poster,
@@ -389,7 +456,7 @@ export async function buildProfile({ person, combined, fetchers, onProgress }) {
         votes: typeof details.vote_count === 'number' ? details.vote_count : w.votes,
         role: w.roles.join(' · '),
         collection: coll ? { id: coll.id, name: coll.name } : null,
-        companies: (details.production_companies || []).map((c) => ({ id: c.id, name: c.name })),
+        companies: (details.production_companies || []).map((c) => ({ id: c.id, name: c.name, logo: !!c.logo_path })),
         seasons,
         lanes,
         ppl: everyone,

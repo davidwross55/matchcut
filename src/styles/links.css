@@ -1,0 +1,39 @@
+/*
+ * Links: the start of the Match Cut design system (see README, "Link").
+ *
+ * .mc-link  A person name (or other text) that goes somewhere: a profile, or the shared-projects drawer.
+ *           Rest: current text colour, no underline. Hover / focus-visible: --film text and a 1px --film underline
+ *           that draws in from the left and retracts out to the right. The underline is a background gradient, not
+ *           text-decoration, so it can animate directionally; it never shifts layout and follows wrapped lines.
+ *           Use it on an inline element (wrap text in a span inside block or flex containers).
+ * .mc-row   A larger click target (a person row, a tile, a footer row) whose .mc-link children take the hover
+ *           state when the row is hovered or focused.
+ */
+.mc-link {
+  color: inherit;
+  text-decoration: none;
+  background-image: linear-gradient(currentColor, currentColor);
+  background-repeat: no-repeat;
+  background-size: 0% 1px;
+  background-position: 100% 100%; /* collapses toward the right on hover-out */
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  transition: background-size 280ms cubic-bezier(0.2, 0.7, 0.2, 1), color 160ms ease;
+}
+.mc-link:hover,
+.mc-link:focus-visible,
+.mc-row:hover .mc-link,
+.mc-row:focus-visible .mc-link {
+  color: var(--film);
+  background-size: 100% 1px;
+  background-position: 0% 100%; /* grows from the left on hover-in */
+}
+.mc-link:focus-visible {
+  outline: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mc-link {
+    transition: none;
+  }
+}
