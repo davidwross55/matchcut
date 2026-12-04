@@ -252,6 +252,21 @@ export function projectsWith(profile, pid, vis, keep) {
     .sort((a, b) => a.apps[0].work.d - b.apps[0].work.d);
 }
 
+/*
+ * Every repeat collaborator of the root among visible works (min projects together, default 2 = the ring),
+ * ranked by projects together desc, then most recent shared year desc, then name. Drives the drawer stepper.
+ */
+export function rankedConnections(profile, vis, min = 2) {
+  const out = [];
+  profile.byPerson.forEach((apps, pid) => {
+    if (pid === profile.id || apps.length < min) return;
+    const groups = projectsWith(profile, pid, vis);
+    if (groups.length < min) return;
+    out.push({ id: pid, name: (profile.people.get(pid) || {}).name || '', projects: groups.length, last: Math.max(...groups.map((g) => g.last)) });
+  });
+  return out.sort((a, b) => b.projects - a.projects || b.last - a.last || a.name.localeCompare(b.name));
+}
+
 /* Roles a strip tile can show, matched against each appearance's credited roles. */
 const STRIP_ROLES = {
   dir: { label: 'Director', has: (r) => r === 'Director' },

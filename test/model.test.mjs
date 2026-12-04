@@ -268,3 +268,24 @@ console.log('slot and co-star tests passed');
   assert.equal(counts.get('Warner Bros.'), 1, 'a franchise counts once');
   console.log('popularity and studio count tests passed');
 }
+
+/* ---- ranked connections (drawer stepper) ---- */
+{
+  const { rankedConnections, indexProfile: ip } = await import('../src/model.js');
+  const mk = (id, d, ppl, collection = null) => ({ id, kind: 'film', title: id, d, lanes: { cast: [], dir: [], wri: [], dp: [], mu: [] }, ppl, collection, companies: [] });
+  const P = (id, name, role = 'as X') => [id, name, null, role, 2];
+  const prof = ip({ id: 1, name: 'Root', works: [
+    mk('m1', 2001, [P(2, 'Ann'), P(3, 'Bob'), P(4, 'Cy')]),
+    mk('m2', 2005, [P(2, 'Ann'), P(3, 'Bob')]),
+    mk('m3', 2010, [P(2, 'Ann'), P(4, 'Cy')]),
+    mk('m4', 2020, [P(3, 'Bob'), P(5, 'Dee')], { id: 9 }),
+    mk('m5', 2021, [P(5, 'Dee')], { id: 9 }),
+  ] });
+  const vis = new Set(['m1', 'm2', 'm3', 'm4', 'm5']);
+  const r = rankedConnections(prof, vis);
+  // Ann and Bob tie on 3 projects; Bob's most recent shared year (2020) beats Ann's (2010). Dee's two films are one franchise.
+  assert.deepEqual(r.map((x) => x.name), ['Bob', 'Ann', 'Cy'], 'by projects, then most recent year; a franchise counts once');
+  assert.deepEqual(r.map((x) => x.projects), [3, 3, 2]);
+  assert.equal(r[0].last, 2020);
+  console.log('ranked connections tests passed');
+}

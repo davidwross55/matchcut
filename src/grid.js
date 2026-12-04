@@ -1,5 +1,5 @@
 import { img } from './tmdb.js';
-import { projectsWith, closestCollaborators, sideRoles, projectCount, lifeSpan, visibleCast, popularityScores, studioCounts } from './model.js';
+import { projectsWith, closestCollaborators, sideRoles, projectCount, lifeSpan, visibleCast, popularityScores, studioCounts, rankedConnections } from './model.js';
 import { studioGroup } from './studios.js';
 import { RULES } from './config.js';
 
@@ -161,6 +161,14 @@ function ring(a, n) {
 /* Lane -> role label used when a grid face opens the drawer. */
 const laneLabel = (lane, gender) =>
   ({ dir: 'Director', wri: 'Writer', dp: 'Cinematographer', mu: 'Composer' })[lane] || (gender === 1 ? 'Actress' : 'Actor');
+/* Role label for a stepped-to connection: Actor/Actress if they acted in a shared work, else their crew job. */
+const JOB_LABEL = { Director: 'Director', 'Director of Photography': 'Cinematographer', 'Original Music Composer': 'Composer', Music: 'Composer', Composer: 'Composer', Editor: 'Editor', Screenplay: 'Writer', Writer: 'Writer' };
+function connectionLabel(profile, pid, vis) {
+  const roles = (profile.byPerson.get(pid) || []).filter((a) => vis.has(a.wid)).flatMap((a) => a.roles || [a.role]);
+  if (roles.some((r) => /^as /.test(r || '') || r === 'Actor')) return (profile.people.get(pid) || {}).gender === 1 ? 'Actress' : 'Actor';
+  const job = roles.find((r) => JOB_LABEL[r]);
+  return job ? JOB_LABEL[job] : roles[0] || '';
+}
 const firstName = (n) => String(n || '').split(/\s+/)[0];
 
 export function draw(ui, profile, opts) {
@@ -332,15 +340,9 @@ export function draw(ui, profile, opts) {
   }
   grid.style.gridTemplateRows = 'repeat(' + rows + ', auto)';
 
-  /* ---- pin: shared projects for the drawer, outlines on their columns, marks on the overview ---- */
+  /* ---- pin: shared projects for the drawer and marks on the overview. Only people are highlighted in the grid. ---- */
   const groups = pin ? projects(pin.pid) : [];
   const shared = new Set(groups.flatMap((g) => g.apps.map((x) => x.wid)));
-  cols.forEach((c, i) => {
-    if (!shared.has(c.w.id)) return;
-    const m = el('div', 'colmark');
-    m.style.gridColumn = i + 2 + ' / span 1'; // an absolutely positioned item needs an explicit end line
-    grid.appendChild(m);
-  });
 
   const left = sc.scrollLeft;
   sc.replaceChildren(grid);
@@ -382,70 +384,78 @@ export function draw(ui, profile, opts) {
 
   /* ---- drawer ---- */
   drawer.hidden = !pin;
-  /* Step buttons move the pin through the tiles in order (crew, then cast) and wrap. */
-  const people = slots.filter(Boolean);
-  const at = pin ? people.findIndex((p) => p.id === pin.pid) : -1;
+  /* Connections: every ringed collaborator, ranked by projects together. The stepper walks this list and wraps. */
+  const ranked = pin ? rankedConnections(profile, vis) : [];
+  const at = pin ? ranked.findIndex((p) => p.id === pin.pid) : -1;
   const step =
-    people.length > 1 || (people.length === 1 && at < 0)
+    ranked.length > 1 || (ranked.length === 1 && at < 0)
       ? (d) => {
-          const j = at < 0 ? (d > 0 ? 0 : people.length - 1) : (at + d + people.length) % people.length;
-          const p = people[j];
-          onPin({ pid: p.id, label: p.label, origin: 'strip' }, d > 0 ? '.dr-next' : '.dr-prev');
+          const j = at < 0 ? (d > 0 ? 0 : ranked.length - 1) : (at + d + ranked.length) % ranked.length;
+          const p = ranked[j];
+          onPin({ pid: p.id, label: connectionLabel(profile, p.id, vis), origin: 'step' }, d > 0 ? '.dr-next' : '.dr-prev');
         }
       : null;
-  if (pin) renderDrawer(drawer, profile, pin, groups, { onClose, href, step });
+  if (pin) renderDrawer(drawer, profile, pin, groups, { onClose, href, step, rank: at + 1, total: ranked.length });
 
-  /* ---- overview: always fits its box (percentages). One block per column, ticks, shared marks, viewport. ---- */
+  /* ---- overview: a CSS grid of N equal tracks (repeat(N, minmax(0, 1fr)), 2px gaps), so squares are equidistant by
+     construction and nothing has a fixed width. Row 1 squares, row 2 shared-film ticks, row 3 labels (a label spans k
+     tracks so it has room; labels are thinned so they never collide). The viewport box is an overlay in track units. ---- */
   const N = cols.length;
-  const pct = (x) => (N ? (x / N) * 100 : 0) + '%';
+  const GAP = 2;
   ovi.replaceChildren();
+  ovi.style.gridTemplateColumns = N ? 'repeat(' + N + ', minmax(0, 1fr))' : 'none';
   const ovW = ov.clientWidth || 600;
-  let lastX = -99;
+  const cellW = N ? (ovW - GAP * (N - 1)) / N : 0;
+  const labelSpan = (text) => Math.max(1, Math.ceil((text.length * 6.2 + 10) / (cellW + GAP))); // mono 10px ≈ 6.2px/char
+  const at2 = (node, col, row, n = 1) => {
+    node.style.gridColumn = col + 1 + ' / span ' + n;
+    node.style.gridRow = String(row);
+    ovi.appendChild(node);
+  };
   cols.forEach((c, i) => {
     const r = el('div', 'ob ' + typeOf(c.w));
-    r.style.left = pct(i);
-    r.style.width = pct((COL_W - 12) / COL_W);
-    r.title = c.w.title + ' (' + Math.floor(c.d) + ')';
-    ovi.appendChild(r);
-    if (shared.has(c.w.id)) {
-      const m = el('div', 'osh');
-      m.style.left = pct(i);
-      m.style.width = pct((COL_W - 12) / COL_W);
-      ovi.appendChild(m);
-    }
-    const label = order === 'pop' ? '#' + (i + 1) : c.yearStart ? String(Math.floor(c.d)) : '';
-    const x = (i / Math.max(N, 1)) * ovW;
-    if (label && x - lastX >= 40) {
-      const t = el('div', 'oy', label);
-      t.style.left = pct(i);
-      ovi.appendChild(t);
-      lastX = x;
-    }
+    r.title = (order === 'pop' ? '#' + (i + 1) + ' · ' : '') + c.w.title + ' (' + Math.floor(c.d) + ')';
+    at2(r, i, 1);
+    if (shared.has(c.w.id)) at2(el('div', 'osh'), i, 2);
   });
+  /* Chronological: years at the first column of each year. Popularity: rank landmarks #1, #10, #20, … */
+  const wanted = cols
+    .map((c, i) => (order === 'pop' ? (i === 0 || (i + 1) % 10 === 0 ? '#' + (i + 1) : '') : c.yearStart ? String(Math.floor(c.d)) : ''))
+    .map((label, i) => [i, label])
+    .filter(([, label]) => label);
+  let free = 0;
+  wanted.forEach(([i, label]) => {
+    const k = labelSpan(label);
+    if (i < free || i + k > N) return;
+    at2(el('div', 'oy', label), i, 3, k);
+    free = i + k;
+  });
+
   function updVp() {
     if (!N) {
       vp.style.width = '0';
       return;
     }
-    const sr = sc.getBoundingClientRect();
     let visW = sc.clientWidth - LAB_W;
-    if (!drawer.hidden) visW -= Math.max(0, sr.right - drawer.getBoundingClientRect().left);
-    const visCols = Math.min(N, Math.max(1, Math.floor(visW / COL_W + 0.02)));
-    vp.style.left = pct(Math.min(sc.scrollLeft / COL_W, N - visCols));
-    vp.style.width = pct(visCols);
+    if (!drawer.hidden) visW -= Math.max(0, sc.getBoundingClientRect().right - drawer.getBoundingClientRect().left);
+    const v = Math.min(N, Math.max(0.5, visW / COL_W));
+    const x = Math.min(sc.scrollLeft / COL_W, N - v);
+    const pitch = '(100% + ' + GAP + 'px) / ' + N;
+    vp.style.left = 'calc(' + pitch + ' * ' + x.toFixed(4) + ')';
+    vp.style.width = 'calc(' + pitch + ' * ' + v.toFixed(4) + ' - ' + GAP + 'px)';
   }
   sc.onscroll = updVp;
   updVp();
 
   let dragOff = null;
-  const colAt = (e) => ((e.clientX - ov.getBoundingClientRect().left) / (ov.clientWidth || 1)) * N;
+  const colAt = (e) => ((e.clientX - ov.getBoundingClientRect().left) / ((ov.clientWidth || 1) + GAP)) * N;
   const apply = (x) => (sc.scrollLeft = (x - dragOff) * COL_W);
   ov.onpointerdown = (e) => {
     if (!N) return;
     ov.setPointerCapture(e.pointerId);
     const x = colAt(e);
     const vl = sc.scrollLeft / COL_W;
-    const vw = parseFloat(vp.style.width) / 100 * N;
+    const vw = Math.max(0.5, (sc.clientWidth - LAB_W) / COL_W);
     if (x >= vl && x <= vl + vw) dragOff = x - vl;
     else {
       dragOff = vw / 2;
@@ -486,7 +496,7 @@ function poster(w, wd, ht) {
  * Shared projects drawer: header (41px, lines up with the PROJECT row line), person block, one row per shared
  * project (year ascending), and a footer link to the person's profile. All data comes from the loaded profile.
  */
-function renderDrawer(dr, profile, pin, groups, { onClose, href, step }) {
+function renderDrawer(dr, profile, pin, groups, { onClose, href, step, rank, total }) {
   const info = profile.people.get(pin.pid) || {};
   const name = info.name || '';
   dr.replaceChildren();
@@ -495,19 +505,24 @@ function renderDrawer(dr, profile, pin, groups, { onClose, href, step }) {
   x.type = 'button';
   x.setAttribute('aria-label', 'Close shared projects');
   x.onclick = onClose;
+  /* ‹ rank / total › : steps through the ranked connections. Arrow keys step while focus is in the drawer. */
   const tools = el('div', 'dr-tools');
-  if (step) {
-    [
-      ['dr-prev', '‹', 'Previous collaborator', -1],
-      ['dr-next', '›', 'Next collaborator', 1],
-    ].forEach(([cls, txt, label, d]) => {
-      const b = el('button', 'dr-cell ' + cls, txt);
-      b.type = 'button';
-      b.setAttribute('aria-label', label);
-      b.onclick = () => step(d);
-      tools.append(b);
-    });
-  }
+  const stepBtn = (cls, txt, label, d) => {
+    const b = el('button', 'dr-cell ' + cls, txt);
+    b.type = 'button';
+    b.setAttribute('aria-label', label);
+    if (step) b.onclick = () => step(d);
+    else b.disabled = true;
+    return b;
+  };
+  const counter = el('div', 'dr-count', (rank ? rank : '–') + ' / ' + total);
+  counter.setAttribute('aria-label', rank ? 'Connection ' + rank + ' of ' + total : total + ' connections');
+  tools.append(stepBtn('dr-prev', '‹', 'Previous connection', -1), counter, stepBtn('dr-next', '›', 'Next connection', 1));
+  dr.onkeydown = (e) => {
+    if (!step || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return;
+    e.preventDefault();
+    step(e.key === 'ArrowRight' ? 1 : -1);
+  };
   x.classList.add('dr-cell');
   tools.append(x);
   head.append(el('h2', 'lab', 'Shared projects'), tools);
@@ -524,6 +539,7 @@ function renderDrawer(dr, profile, pin, groups, { onClose, href, step }) {
     nm,
     el('div', 'dr-sum', groups.length ? 'Together in ' + groups.length + (groups.length === 1 ? ' project' : ' projects') + ' · ' + yrs : 'No shared projects in this view')
   );
+  if (rank) t.append(el('div', 'dr-rank', 'Connection ' + rank + ' of ' + total + ' · ranked by projects together'));
   who.append(av, t);
   body.append(who);
 

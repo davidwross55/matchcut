@@ -36,3 +36,16 @@ The proxy only forwards GET requests for `person/`, `movie/`, `tv/`, `search/per
 - TMDB requires attribution (text is in the footer). TODO: add their official logo per their guidelines.
 - Layout code: `src/grid.js`. Data shaping: `src/model.js`. API + cache: `src/tmdb.js`, `src/data.js`.
 - Demo data is hand-entered from memory.
+
+## Refreshing the homepage connections
+
+The homepage's "Featured connections" counts and "Top connections" table come from `src/topConnections.json`, which is generated, not live (computing it takes about 2,100 TMDB calls). Rebuild it by hand when you want fresh numbers:
+
+```sh
+node scripts/build-top-connections.mjs
+```
+
+- It needs a TMDB token: `TMDB_TOKEN` in the environment, or `VITE_TMDB_TOKEN` in `.env`. The token is never printed.
+- It takes about a minute. It prints the strongest pairs before and after the popularity floor so you can tune it.
+- Edit the seed names at the top of the script, the featured pairs and quick picks in `src/featured.js`, and the floor in `RULES.topConnectionsMinPopularity` (`src/config.js`). Commit the regenerated JSON.
+

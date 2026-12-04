@@ -1,0 +1,208 @@
+{
+  "generatedAt": "2026-12-04",
+  "method": {
+    "minVotes": 50,
+    "minPopularity": 1.5,
+    "seeds": 60,
+    "films": 2001
+  },
+  "featured": [
+    {
+      "a": {
+        "id": 17881,
+        "name": "Jason Schwartzman"
+      },
+      "b": {
+        "id": 5655,
+        "name": "Wes Anderson"
+      },
+      "roles": [
+        "Actor",
+        "Director"
+      ],
+      "count": 10,
+      "first": 1998,
+      "last": 2023
+    },
+    {
+      "a": {
+        "id": 1032,
+        "name": "Martin Scorsese"
+      },
+      "b": {
+        "id": 3661,
+        "name": "Thelma Schoonmaker"
+      },
+      "roles": [
+        "Director",
+        "Editor"
+      ],
+      "count": 22,
+      "first": 1968,
+      "last": 2023
+    },
+    {
+      "a": {
+        "id": 510,
+        "name": "Tim Burton"
+      },
+      "b": {
+        "id": 85,
+        "name": "Johnny Depp"
+      },
+      "roles": [
+        "Director",
+        "Actor"
+      ],
+      "count": 8,
+      "first": 1990,
+      "last": 2012
+    }
+  ],
+  "top": [
+    {
+      "rank": 1,
+      "a": {
+        "id": 190,
+        "name": "Clint Eastwood"
+      },
+      "b": {
+        "id": 384,
+        "name": "Joel Cox"
+      },
+      "roles": [
+        "Director",
+        "Editor"
+      ],
+      "count": 32,
+      "first": 1977,
+      "last": 2024
+    },
+    {
+      "rank": 2,
+      "a": {
+        "id": 488,
+        "name": "Steven Spielberg"
+      },
+      "b": {
+        "id": 491,
+        "name": "John Williams"
+      },
+      "roles": [
+        "Director",
+        "Composer"
+      ],
+      "count": 30,
+      "first": 1974,
+      "last": 2026
+    },
+    {
+      "rank": 3,
+      "a": {
+        "id": 24,
+        "name": "Robert Zemeckis"
+      },
+      "b": {
+        "id": 37,
+        "name": "Alan Silvestri"
+      },
+      "roles": [
+        "Director",
+        "Composer"
+      ],
+      "count": 20,
+      "first": 1984,
+      "last": 2024
+    },
+    {
+      "rank": 4,
+      "a": {
+        "id": 510,
+        "name": "Tim Burton"
+      },
+      "b": {
+        "id": 531,
+        "name": "Danny Elfman"
+      },
+      "roles": [
+        "Director",
+        "Composer"
+      ],
+      "count": 17,
+      "first": 1985,
+      "last": 2024
+    },
+    {
+      "rank": 5,
+      "a": {
+        "id": 6159,
+        "name": "Ron Howard"
+      },
+      "b": {
+        "id": 15661,
+        "name": "Clint Howard"
+      },
+      "roles": [
+        "Director",
+        "Actor"
+      ],
+      "count": 17,
+      "first": 1977,
+      "last": 2018
+    },
+    {
+      "rank": 6,
+      "a": {
+        "id": 1243,
+        "name": "Woody Allen"
+      },
+      "b": {
+        "id": 12021,
+        "name": "Mia Farrow"
+      },
+      "roles": [
+        "Director",
+        "Actress"
+      ],
+      "count": 13,
+      "first": 1982,
+      "last": 1992
+    },
+    {
+      "rank": 7,
+      "a": {
+        "id": 7623,
+        "name": "Sam Raimi"
+      },
+      "b": {
+        "id": 11357,
+        "name": "Bruce Campbell"
+      },
+      "roles": [
+        "Director",
+        "Actor"
+      ],
+      "count": 12,
+      "first": 1979,
+      "last": 2022
+    },
+    {
+      "rank": 8,
+      "a": {
+        "id": 1032,
+        "name": "Martin Scorsese"
+      },
+      "b": {
+        "id": 380,
+        "name": "Robert De Niro"
+      },
+      "roles": [
+        "Director",
+        "Actor"
+      ],
+      "count": 11,
+      "first": 1973,
+      "last": 2023
+    }
+  ]
+}

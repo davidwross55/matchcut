@@ -3,6 +3,8 @@ import { APP_NAME, DEMO } from './config.js';
 import { search, getProfile } from './data.js';
 import { img } from './tmdb.js';
 import { draw, hero, stripFrame } from './grid.js';
+import { TRY } from './featured.js';
+import CONNECTIONS from './topConnections.json';
 
 const app = document.getElementById('app');
 const HINT = 'Click a collaborator tile or a ringed face to see shared projects · click any other face to open their page';
@@ -155,12 +157,19 @@ function shell() {
   return frame;
 }
 
-/* Sample editorial picks for the homepage. Ids were looked up with TMDB /search/person. */
-const FEATURED = [
-  { a: ['Robert Pattinson', 11288], b: ['Christopher Nolan', 525], note: 'Tenet · 2020' },
-  { a: ['Jason Schwartzman', 17881], b: ['Wes Anderson', 5655], note: 'Since Rushmore · 1998' },
-  { a: ['Martin Scorsese', 1032], b: ['Thelma Schoonmaker', 3661], note: 'Director and editor' },
-];
+const pad2 = (n) => String(n).padStart(2, '0');
+const years = (a, b) => (a === b ? String(a) : a + '–' + b);
+/* Square outlined "Name →" link to a profile. */
+function personLink(p) {
+  const a = el('a', 'plink', p.name + ' →');
+  a.href = '#/p/' + p.id;
+  return a;
+}
+function pairName(a, b, cls) {
+  const d = el('div', cls);
+  d.append(a.name, ' ', el('span', 'x', '×'), ' ', b.name);
+  return d;
+}
 
 /* ---------- landing ---------- */
 function landing() {
@@ -174,7 +183,9 @@ function landing() {
   sLink.href = '#/';
   const fLink = el('a', null, 'Featured');
   fLink.href = '#/';
-  links.append(sLink, fLink);
+  const tLink = el('a', null, 'Top connections');
+  tLink.href = '#/';
+  links.append(sLink, fLink, tLink);
   nav.append(links, el('span', 'hnav-tag', 'Film credits, connected'));
 
   const main = el('main', 'band home');
@@ -185,49 +196,82 @@ function landing() {
   const { box, input } = searchBox('big');
   const q = el('div', 'quick');
   q.append(el('span', 'ql', 'Try'));
-  ['Robert Pattinson', 'Elizabeth Debicki', 'Greta Gerwig', 'Roger Deakins'].forEach((n) => {
-    const bt = el('button', 'qb', n);
-    bt.type = 'button';
-    bt.onclick = () => {
-      input.value = n;
-      input.dispatchEvent(new Event('input'));
-      input.focus();
-    };
-    q.append(bt);
+  TRY.forEach((p) => {
+    const a = el('a', 'qb', p.name);
+    a.href = '#/p/' + p.id;
+    q.append(a);
   });
   left.append(box, q);
 
+  /* Featured connections: counts come from src/topConnections.json (built by scripts/build-top-connections.mjs). */
   const feat = el('section', 'feat');
-  feat.id = 'featured';
   feat.setAttribute('aria-labelledby', 'feat-h');
   const fh = el('h2', 'feat-h', 'Featured connections');
   fh.id = 'feat-h';
   feat.append(fh);
-  const who = ([name, id]) => {
-    const a = el('a', null, name);
-    a.href = '#/p/' + id;
-    return a;
-  };
-  FEATURED.forEach((p) => {
+  CONNECTIONS.featured.forEach((p) => {
     const r = el('div', 'feat-row');
-    const pair = el('div', 'feat-pair');
-    pair.append(who(p.a), ' ', el('span', 'x', '×'), ' ', who(p.b));
-    r.append(pair, el('div', 'feat-note', p.note));
+    const top = el('div', 'feat-top');
+    top.append(el('div', 'feat-n', pad2(p.count)), pairName(p.a, p.b, 'feat-pair'));
+    const note = el('div', 'feat-note', 'Projects together' + (p.roles.length ? ' · ' + p.roles.join(' + ') : ''));
+    const go = el('div', 'plinks');
+    go.append(personLink(p.a), personLink(p.b));
+    r.append(top, note, go);
     feat.append(r);
   });
   row.append(left, feat);
   main.append(row);
 
+  /* Top connections: precomputed, ranked by projects together, both people above the popularity floor. */
+  const topBand = el('section', 'band topc');
+  topBand.setAttribute('aria-labelledby', 'topc-h');
+  const th = el('div', 'topc-head');
+  const h = el('h2', null, 'Top connections');
+  h.id = 'topc-h';
+  th.append(h, el('div', 'topc-note', 'Most projects together · well-known names only'));
+  const table = el('div', 'topc-table');
+  table.setAttribute('role', 'table');
+  table.setAttribute('aria-labelledby', 'topc-h');
+  const hr = el('div', 'topc-row topc-cols');
+  hr.setAttribute('role', 'row');
+  ['Rank', 'Pair', 'Roles', 'Projects', 'Years', 'Open'].forEach((t) => {
+    const c = el('div', null, t);
+    c.setAttribute('role', 'columnheader');
+    hr.append(c);
+  });
+  table.append(hr);
+  CONNECTIONS.top.forEach((t) => {
+    const r = el('div', 'topc-row');
+    r.setAttribute('role', 'row');
+    const go = el('div', 'plinks');
+    go.append(personLink(t.a), personLink(t.b));
+    [
+      el('div', 'tc-rank', pad2(t.rank)),
+      pairName(t.a, t.b, 'tc-pair'),
+      el('div', 'tc-roles', t.roles.join(' + ')),
+      el('div', 'tc-n', pad2(t.count)),
+      el('div', 'tc-yrs', years(t.first, t.last)),
+      go,
+    ].forEach((c) => {
+      c.setAttribute('role', 'cell');
+      r.append(c);
+    });
+    table.append(r);
+  });
+  topBand.append(th, table, el('div', 'topc-src', 'Counted from TMDB credits on ' + CONNECTIONS.generatedAt + ': a director plus an actor, composer, editor, cinematographer or writer on the same film; distinct films with ' + CONNECTIONS.method.minVotes + '+ votes.'));
+
+  const jump = (target) => (e) => {
+    e.preventDefault();
+    target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
   sLink.onclick = (e) => {
     e.preventDefault();
     input.focus();
   };
-  fLink.onclick = (e) => {
-    e.preventDefault();
-    feat.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  };
+  fLink.onclick = jump(feat);
+  tLink.onclick = jump(topBand);
 
-  frame.append(nav, main, footer());
+  frame.append(nav, main, topBand, footer());
   input.focus();
 }
 
