@@ -382,7 +382,7 @@ export function draw(ui, profile, opts) {
     let labelNode = null;
     if (lane === 'cast' && cols.some((c) => (lanesOf(c) || {}).cast?.length > RULES.castCollapsed)) {
       labelNode = el('div', 'lbw');
-      const more = el('button', 'more mc-link', castExpanded ? 'Show fewer' : 'Show more');
+      const more = el('button', 'more', castExpanded ? 'Show fewer' : 'Show more');
       more.type = 'button';
       more.setAttribute('aria-expanded', String(!!castExpanded));
       more.onclick = onToggleCast;
