@@ -331,22 +331,18 @@ async function profilePage(id) {
   let pin = null;
   let view = null;
 
-  /* Drawer geometry: left edge on the Crew/Cast line (x = 880 inside the frame), right edge on the frame's
-     right border, top on the line above the timeline's year row, bottom at the viewport (or the timeline's end). */
+  /* Drawer geometry: full viewport height (top 0, bottom 0 in CSS). Left edge on the Crew/Cast line (x = 880 inside
+     the frame), right edge on the frame's right border. The header's height is measured from the nav band so its
+     bottom line meets the nav band's bottom line. */
   function placeDrawer() {
     if (drawer.hidden) return;
     const f = frame.getBoundingClientRect();
-    const w = wr.getBoundingClientRect();
     const inner = f.left + 1;
     const right = f.right - 1;
     const left = Math.min(inner + 879, right - 320);
-    const top = Math.max(w.top - 1, 0);
-    const bottom = Math.min(innerHeight, w.bottom);
     drawer.style.left = left + 'px';
     drawer.style.width = right - left + 'px';
-    drawer.style.top = top + 'px';
-    drawer.style.height = Math.max(0, bottom - top) + 'px';
-    drawer.style.visibility = bottom - top < 120 ? 'hidden' : '';
+    drawer.style.setProperty('--dr-head', nav.getBoundingClientRect().bottom + scrollY + 'px');
   }
   function returnFocus(p) {
     const t =
@@ -362,11 +358,11 @@ async function profilePage(id) {
     render();
     returnFocus(was);
   }
-  function setPin(p) {
-    if (pin && pin.pid === p.pid) return closePin();
+  function setPin(p, focusSel) {
+    if (pin && pin.pid === p.pid) return focusSel ? null : closePin();
     pin = p;
     render(true);
-    drawer.querySelector('.dr-x').focus({ preventScroll: true });
+    (drawer.querySelector(focusSel || '.dr-x') || drawer.querySelector('.dr-x')).focus({ preventScroll: true });
   }
   onEsc = () => closePin();
 
@@ -401,10 +397,6 @@ async function profilePage(id) {
   }
   render();
   window.onresize = () => render();
-  window.onscroll = () => {
-    placeDrawer();
-    if (view && pin) view.updVp();
-  };
 }
 
 /* ---------- router ---------- */

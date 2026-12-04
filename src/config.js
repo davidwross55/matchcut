@@ -15,4 +15,6 @@ export const RULES = {
   castExpanded: 15, // lane keeps the top N of the pool by TMDB popularity...
   castCollapsed: 3, // ...and the collapsed view shows the first N of that same list (a prefix, so nobody reorders)
   concurrency: 6,
+  /* projects together needed for a click to open the shared-projects drawer; below it, a click opens the profile */
+  minTogetherForDrawer: 2,
 };

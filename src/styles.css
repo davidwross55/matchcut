@@ -22,10 +22,6 @@
   --unit: 220px;
   --lab: var(--unit);
 
-  /* Repeat-collaborator ring: one 1.5px stroke after a 2px gap, whatever the count (the badge carries the number). */
-  --ring-w: 1.5px;
-  --ring-gap: 2px;
-  --ring-collab: var(--film);
   --pin-bg: rgba(143, 136, 234, .08);
 }
 /* League Gothic label style: eyebrows, lane headings, stat labels, role labels, key chips, section labels. Never body text. */
@@ -200,6 +196,7 @@ button.cct[aria-pressed='true'] { background: var(--pin-bg); outline: 1px solid 
 .c { padding: 18px 14px; display: flex; flex-direction: column; gap: 12px; }
 .yrow { padding-top: 12px; padding-bottom: 12px; }
 .yr { font: 12px/16px var(--mono); color: var(--muted); height: 16px; font-variant-numeric: tabular-nums; }
+.yr.rep { color: var(--dim); } /* same year as the column before */
 
 .hd { padding: 16px 14px 20px; }
 .hdb { border-top: 2px solid var(--film); padding-top: 10px; }
@@ -210,28 +207,33 @@ button.cct[aria-pressed='true'] { background: var(--pin-bg); outline: 1px solid 
 .tt { margin-top: 14px; font-size: 19px; font-weight: 600; line-height: 1.12; letter-spacing: -.025em; }
 .rl { margin-top: 5px; font: 10.5px/1.35 var(--mono); letter-spacing: .02em; color: var(--muted); }
 
-.pp { display: flex; align-items: center; gap: 10px; padding: 0; background: none; border: 0; border-radius: 0; color: var(--text); text-align: left; font: inherit; cursor: pointer; }
+/* Person row = one button. 8px padding is reserved on every row (and taken back by the margin) so pinning never shifts anything. */
+.c.ppl { gap: 0; padding-top: 10px; padding-bottom: 10px; }
+.pp { display: flex; align-items: center; gap: 10px; padding: 8px; margin: 0 -8px; background: none; border: 0; border-radius: 0; color: var(--text); text-align: left; font: inherit; cursor: pointer; }
 .pt { display: flex; flex-direction: column; min-width: 0; }
 .nmx { font-size: 14px; line-height: 1.2; }
 .psub { margin-top: 3px; font: 10.5px/1.2 var(--mono); letter-spacing: .02em; color: var(--muted); }
 .pp:hover .nmx { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 2px; }
-.pp[aria-pressed='true'] .nmx { color: var(--film); }
-.av { --ring-w: 0px; position: relative; width: 44px; height: 44px; border-radius: 50%; flex: none; display: grid; place-items: center; font-size: 13px; font-weight: 500; background: var(--face-bg); color: var(--face-fg); }
+.pp.pinned { background: var(--pin-bg); outline: 1px solid var(--film); outline-offset: -1px; }
+.av { position: relative; width: 44px; height: 44px; border-radius: 50%; flex: none; display: grid; place-items: center; font-size: 13px; font-weight: 500; background: var(--face-bg); color: var(--face-fg); }
 .av img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: inherit; } /* absolute so a portrait photo cannot stretch the avatar */
 /* Collaborator ring: a 2px gap of background, then one 1.5px stroke */
-.av.rep { box-shadow: 0 0 0 var(--ring-gap) var(--bg), 0 0 0 calc(var(--ring-gap) + var(--ring-w)) var(--ring-collab); }
+.av.rep { box-shadow: 0 0 0 2px var(--bg), 0 0 0 3.5px var(--film) !important; } /* nothing may override the collaborator ring */
 /* count badge, bottom-right */
-.pip { position: absolute; z-index: 1; right: -8px; bottom: -6px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; background: var(--ring-collab); color: var(--bg); font: 500 10px/18px var(--mono); text-align: center; font-variant-numeric: tabular-nums; }
+.pip { position: absolute; z-index: 1; right: -8px; bottom: -6px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; background: var(--film); color: var(--bg); font: 500 10px/18px var(--mono); text-align: center; font-variant-numeric: tabular-nums; }
 .co { align-self: flex-start; display: inline-flex; gap: 10px; padding: 5px 9px; border: 1px solid var(--line-strong); font: 11px/1.2 var(--mono); letter-spacing: .08em; text-transform: uppercase; }
 .con { color: var(--film); }
 
 /* ---------- shared projects drawer: fixed, placed on the grid by placeDrawer() in main.js ---------- */
-.drawer { position: fixed; z-index: 25; display: flex; flex-direction: column; background: var(--bg); border-left: 1px solid var(--line); border-top: 1px solid var(--line); }
+.drawer { --dr-head: 75px; position: fixed; z-index: 25; top: 0; bottom: 0; display: flex; flex-direction: column; background: var(--bg); border-left: 1px solid var(--line); }
 .drawer[hidden] { display: none; }
-.dr-head { flex: none; height: 41px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line); }
+.dr-head { flex: none; height: var(--dr-head); display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line); }
 .dr-head h2 { margin: 0; padding: 0 22px; color: var(--muted); }
-.dr-x { width: 41px; height: 40px; padding: 0; background: none; border: 0; border-left: 1px solid var(--line); border-radius: 0; color: var(--text); font: 300 22px/1 var(--sans); }
-.dr-x:hover { background: #131317; }
+.dr-tools { display: flex; align-self: stretch; }
+/* square cells, as tall as the header minus its bottom line */
+.dr-cell { width: calc(var(--dr-head) - 1px); height: calc(var(--dr-head) - 1px); padding: 0; background: none; border: 0; border-left: 1px solid var(--line); border-radius: 0; color: var(--text); font: 300 22px/1 var(--sans); cursor: pointer; }
+.dr-prev, .dr-next { font-size: 26px; color: var(--muted); }
+.dr-cell:hover { background: #131317; color: var(--text); }
 .dr-body { flex: 1; min-height: 0; overflow-y: auto; }
 .dr-who { display: flex; align-items: center; gap: 18px; padding: 24px 22px; border-bottom: 1px solid var(--line); }
 .dr-wt { min-width: 0; }

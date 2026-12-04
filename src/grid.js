@@ -149,6 +149,15 @@ export function stripFrame() {
   return s;
 }
 
+/* Repeat collaborators (2+ projects together) get the purple ring and a count badge, wherever their face appears. */
+function ring(a, n) {
+  if (n >= 2) {
+    a.classList.add('rep');
+    a.appendChild(el('span', 'pip', String(n)));
+  }
+  return a;
+}
+
 /* Lane -> role label used when a grid face opens the drawer. */
 const laneLabel = (lane, gender) =>
   ({ dir: 'Director', wri: 'Writer', dp: 'Cinematographer', mu: 'Composer' })[lane] || (gender === 1 ? 'Actress' : 'Actor');
@@ -214,13 +223,15 @@ export function draw(ui, profile, opts) {
   cols.forEach((c, i) => (c.yearStart = i === 0 || Math.floor(cols[i - 1].d) !== Math.floor(c.d)));
   const yrs = cols.map((c) => Math.floor(c.d));
   range.textContent = cols.length ? span(Math.min(...yrs), Math.max(...yrs)).replace('–', ' – ') : '';
-  const colLabel = (c, i) => (order === 'pop' ? '#' + (i + 1) + ' · ' + Math.floor(c.d) : c.yearStart ? String(Math.floor(c.d)) : '');
+  /* Every column gets a label. Chronological: the year, muted on the first film of a year, dim on repeats. */
+  const colLabel = (c, i) => (order === 'pop' ? '#' + (i + 1) + ' · ' + Math.floor(c.d) : String(Math.floor(c.d)));
 
   const grid = el('div', 'gr');
   grid.style.gridTemplateColumns = LAB_W + 'px repeat(' + cols.length + ', ' + COL_W + 'px)';
   let rows = 0;
 
-  /* Faces are buttons. A repeat collaborator (ring) pins the drawer; anyone else opens their profile. */
+  /* The whole person row (face, name, sub line) is one button. With RULES.minTogetherForDrawer+ projects together
+     it opens/switches the drawer; otherwise it opens their profile. The root is never in a lane. */
   function person(p, wid, lane, sub) {
     const n = el('button', 'pp');
     n.type = 'button';
@@ -228,19 +239,19 @@ export function draw(ui, profile, opts) {
     n.dataset.wid = wid;
     const a = avatar(p.name, p.photo);
     const c = count(p.id);
-    const rep = c >= 2;
-    if (rep) {
-      a.classList.add('rep');
-      a.appendChild(el('span', 'pip', String(c)));
+    const toDrawer = c >= RULES.minTogetherForDrawer;
+    ring(a, c);
+    if (pin && pin.pid === p.id) n.classList.add('pinned');
+    if (toDrawer) {
       n.setAttribute('aria-pressed', String(!!pin && pin.pid === p.id));
-      n.setAttribute('aria-label', p.name + ', ' + c + ' projects together. Show shared projects');
-    }
+      n.setAttribute('aria-label', p.name + ', ' + c + (c === 1 ? ' project' : ' projects') + ' together. Show shared projects');
+    } else n.setAttribute('aria-label', p.name + '. Open their profile');
     const t = el('span', 'pt');
     t.append(el('span', 'nmx', p.name));
     if (sub) t.append(el('span', 'psub', sub));
     n.append(a, t);
     n.onclick = () => {
-      if (rep) onPin({ pid: p.id, label: laneLabel(lane, (profile.people.get(p.id) || {}).gender), origin: 'grid', wid });
+      if (toDrawer) onPin({ pid: p.id, label: laneLabel(lane, (profile.people.get(p.id) || {}).gender), origin: 'grid', wid });
       else onOpen(p.id);
     };
     return n;
@@ -259,7 +270,7 @@ export function draw(ui, profile, opts) {
     });
   }
 
-  row('', (cell, c, i) => cell.appendChild(el('div', 'yr', colLabel(c, i))), { cls: 'yrow' });
+  row('', (cell, c, i) => cell.appendChild(el('div', 'yr' + (order !== 'pop' && !c.yearStart ? ' rep' : ''), colLabel(c, i))), { cls: 'yrow' });
 
   row(
     'Project',
@@ -300,7 +311,7 @@ export function draw(ui, profile, opts) {
         /* Character names only for cast, and only real ones ("as …"), in mono. */
         list.forEach((p) => cell.appendChild(person(p, c.w.id, lane, lane === 'cast' && /^as /.test(p.role || '') ? p.role : null)));
       },
-      { labelNode, cls: 'rule lane' }
+      { labelNode, cls: 'rule lane ppl' }
     );
   });
 
@@ -362,7 +373,7 @@ export function draw(ui, profile, opts) {
     b.setAttribute('aria-label', p.label + ' ' + p.name + ', ' + p.projects + ' projects together, ' + years + '. Show shared projects');
     const t = el('span', 'cct-t');
     t.append(el('span', 'cct-role lab', p.label), el('span', 'cct-name', p.name), el('span', 'cct-sub', p.projects + ' · ' + years));
-    b.append(avatar(p.name, p.photo, 44), t);
+    b.append(ring(avatar(p.name, p.photo, 44), count(p.id)), t);
     b.onclick = () => onPin({ pid: p.id, label: p.label, origin: 'strip' });
     return b;
   };
@@ -371,7 +382,18 @@ export function draw(ui, profile, opts) {
 
   /* ---- drawer ---- */
   drawer.hidden = !pin;
-  if (pin) renderDrawer(drawer, profile, pin, groups, { onClose, href });
+  /* Step buttons move the pin through the tiles in order (crew, then cast) and wrap. */
+  const people = slots.filter(Boolean);
+  const at = pin ? people.findIndex((p) => p.id === pin.pid) : -1;
+  const step =
+    people.length > 1 || (people.length === 1 && at < 0)
+      ? (d) => {
+          const j = at < 0 ? (d > 0 ? 0 : people.length - 1) : (at + d + people.length) % people.length;
+          const p = people[j];
+          onPin({ pid: p.id, label: p.label, origin: 'strip' }, d > 0 ? '.dr-next' : '.dr-prev');
+        }
+      : null;
+  if (pin) renderDrawer(drawer, profile, pin, groups, { onClose, href, step });
 
   /* ---- overview: always fits its box (percentages). One block per column, ticks, shared marks, viewport. ---- */
   const N = cols.length;
@@ -464,7 +486,7 @@ function poster(w, wd, ht) {
  * Shared projects drawer: header (41px, lines up with the PROJECT row line), person block, one row per shared
  * project (year ascending), and a footer link to the person's profile. All data comes from the loaded profile.
  */
-function renderDrawer(dr, profile, pin, groups, { onClose, href }) {
+function renderDrawer(dr, profile, pin, groups, { onClose, href, step }) {
   const info = profile.people.get(pin.pid) || {};
   const name = info.name || '';
   dr.replaceChildren();
@@ -473,15 +495,26 @@ function renderDrawer(dr, profile, pin, groups, { onClose, href }) {
   x.type = 'button';
   x.setAttribute('aria-label', 'Close shared projects');
   x.onclick = onClose;
-  head.append(el('h2', 'lab', 'Shared projects'), x);
+  const tools = el('div', 'dr-tools');
+  if (step) {
+    [
+      ['dr-prev', '‹', 'Previous collaborator', -1],
+      ['dr-next', '›', 'Next collaborator', 1],
+    ].forEach(([cls, txt, label, d]) => {
+      const b = el('button', 'dr-cell ' + cls, txt);
+      b.type = 'button';
+      b.setAttribute('aria-label', label);
+      b.onclick = () => step(d);
+      tools.append(b);
+    });
+  }
+  x.classList.add('dr-cell');
+  tools.append(x);
+  head.append(el('h2', 'lab', 'Shared projects'), tools);
 
   const body = el('div', 'dr-body');
   const who = el('div', 'dr-who');
-  const av = avatar(name, info.photo, 64);
-  if (groups.length >= 2) {
-    av.classList.add('rep');
-    av.appendChild(el('span', 'pip', String(groups.length)));
-  }
+  const av = ring(avatar(name, info.photo, 64), groups.length);
   const t = el('div', 'dr-wt');
   const nm = el('h3', 'dr-name', name);
   nm.id = 'dr-name';
