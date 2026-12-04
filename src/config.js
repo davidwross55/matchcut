@@ -23,6 +23,8 @@ export const RULES = {
   castCollapsed: 3, // …and the collapsed view shows the first N of that same list (a prefix, so nobody reorders)
   coStarsConnectionsFirst: true, // Co-stars: lead, then connected co-stars, then billing (false: by TMDB popularity)
   countSequelsSeparately: true, // every film is its own project; false: a TMDB collection counts once
+  dampenSequelTies: true, // equal counts: more distinct franchises/projects ranks higher (compareConnections)
+  latestYears: 5, // homepage Top connections "Latest" window: the last N calendar years
   concurrency: 6,
   /* projects together needed for a click to open the shared-projects drawer; below it, a click opens the profile */
   minTogetherForDrawer: 2,

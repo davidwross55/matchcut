@@ -1,5 +1,5 @@
 import { img } from './tmdb.js';
-import { projectsWith, closestCollaborators, sideRoles, projectCount, lifeSpan, visibleCast, popularityScores, studioCounts, rankedConnections, orderCoStars, collectionLabel } from './model.js';
+import { projectsWith, closestCollaborators, sideRoles, projectCount, lifeSpan, visibleCast, popularityScores, studioCounts, rankedConnections, orderCoStars, collectionLabel, distinctUnits } from './model.js';
 import { RULES } from './config.js';
 
 /* Faces and poster placeholders are gray by default. Set true for the tinted variant. */
@@ -394,7 +394,7 @@ export function draw(ui, profile, opts) {
         const L = lanesOf(c);
         if (!L) return;
         /* Co-stars: lead first, then connected co-stars, then billing (orderCoStars; one RULES switch reverts it). */
-        const list = lane === 'cast' ? visibleCast(orderCoStars(L.cast, count), castExpanded) : L[lane];
+        const list = lane === 'cast' ? visibleCast(orderCoStars(L.cast, count, 2, (pid) => distinctUnits(projects(pid))), castExpanded) : L[lane];
         /* Character names only for cast, and only real ones ("as …"), in mono. */
         list.forEach((p) => cell.appendChild(person(p, c.w.id, lane, lane === 'cast' && /^as /.test(p.role || '') ? p.role : null)));
       },

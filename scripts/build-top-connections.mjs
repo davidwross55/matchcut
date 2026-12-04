@@ -21,11 +21,13 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { RULES } from '../src/config.js';
 import { FEATURED } from '../src/featured.js';
+import { connectionWindows, rankWindow } from '../src/model.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = join(ROOT, 'src/topConnections.json');
 const MIN_VOTES = 50;
-const TOP_N = 8;
+const PER_WINDOW = 40; // pairs kept per window in the JSON (the page shows 8)
+const MIN_ROWS = 8; // a window needs this many qualifying pairs to get a button
 const CONCURRENCY = 8;
 
 const SEEDS = [
@@ -43,6 +45,13 @@ const SEEDS = [
   // composers, editors, cinematographers
   'John Williams', 'Hans Zimmer', 'Danny Elfman', 'Howard Shore', 'Alexandre Desplat', 'Thelma Schoonmaker',
   'Michael Kahn', 'Roger Deakins',
+  // earlier eras, so the 1960s-1980s windows have enough pairs
+  'Sergio Leone', 'Ennio Morricone', 'Billy Wilder', 'Jack Lemmon', 'Sidney Lumet', 'Robert Altman', 'Mike Nichols',
+  'Blake Edwards', 'Henry Mancini', 'Don Siegel', 'John Carpenter', 'Federico Fellini', 'Nino Rota',
+  'Ingmar Bergman', 'Akira Kurosawa', 'Toshiro Mifune', 'Bernard Herrmann', 'Jerry Goldsmith', 'John Hughes',
+  'Mel Brooks', 'Gene Wilder', 'Burt Reynolds', 'Hal Needham', 'Walter Hill', 'John Landis', 'Ivan Reitman',
+  'Rob Reiner', 'Barry Levinson', 'Oliver Stone', 'Sydney Pollack', 'Robert Redford', 'Paul Newman',
+  'George Roy Hill', 'Peter Bogdanovich', 'John Cassavetes', 'Gena Rowlands', 'Woody Harrelson', 'Kevin Smith',
 ];
 
 const PAIR_JOBS = {
@@ -115,7 +124,7 @@ const seedSet = new Set(seeds);
 for (const f of FEATURED) for (const s of [f.a, f.b]) if (!seedSet.has(s.id)) console.warn('featured person is not a seed (count may be incomplete):', s.name);
 console.log('seeds resolved:', seeds.length, 'of', SEEDS.length);
 
-const films = new Map(); // movie id -> year
+const films = new Map(); // movie id -> year (collection id is read from the details call)
 await pool(seeds, CONCURRENCY, async (id) => {
   const mc = await api('/person/' + id + '/movie_credits');
   const keep = (c) => c.release_date && (c.vote_count || 0) >= MIN_VOTES && !(c.genre_ids || []).includes(99);
@@ -129,11 +138,14 @@ let done = 0;
 await pool([...films.keys()], CONCURRENCY, async (fid) => {
   let cr;
   try {
-    cr = await api('/movie/' + fid + '/credits');
+    const d = await api('/movie/' + fid, { append_to_response: 'credits' }); // same one call, plus the collection
+    cr = d.credits || {};
+    cr.collection = d.belongs_to_collection ? d.belongs_to_collection.id : 0;
   } catch (e) {
     return console.warn('skip film', fid, e.message);
   }
   const year = films.get(fid);
+  const coll = cr.collection;
   const directors = (cr.crew || []).filter((c) => c.job === 'Director');
   const dirIds = new Set(directors.map((d) => d.id));
   const others = new Map(); // id -> role
@@ -154,7 +166,7 @@ await pool([...films.keys()], CONCURRENCY, async (fid) => {
       let p = pairs.get(key);
       if (!p) pairs.set(key, (p = { dir: d.id, other: pid, films: new Map(), roles: {} }));
       if (!p.films.has(fid)) {
-        p.films.set(fid, year);
+        p.films.set(fid, [year, coll]);
         p.roles[role] = (p.roles[role] || 0) + 1;
       }
     });
@@ -164,7 +176,7 @@ await pool([...films.keys()], CONCURRENCY, async (fid) => {
 
 const roleOf = (p) => Object.entries(p.roles).sort((a, b) => b[1] - a[1])[0][0];
 const summary = (p) => {
-  const years = [...p.films.values()];
+  const years = [...p.films.values()].map(([y]) => y);
   return { count: p.films.size, first: Math.min(...years), last: Math.max(...years) };
 };
 const who = (id) => ({ id, name: people.get(id)?.name || String(id) });
@@ -180,13 +192,24 @@ console.table(
     .slice(0, 20)
     .map((p) => ({ pair: who(p.dir).name + ' × ' + who(p.other).name, n: p.films.size, pop: (people.get(p.dir)?.popularity || 0).toFixed(2) + ' / ' + (people.get(p.other)?.popularity || 0).toFixed(2) }))
 );
-const ranked = [...pairs.values()]
+/* Candidates: one side is a seed (so every shared film was crawled) and both clear the popularity floor. */
+const candidates = [...pairs.values()]
   .filter((p) => seedSet.has(p.dir) || seedSet.has(p.other))
   .filter((p) => (people.get(p.dir)?.popularity || 0) >= floor && (people.get(p.other)?.popularity || 0) >= floor)
-  .map((p) => ({ p, ...summary(p) }))
-  .sort((x, y) => y.count - x.count || y.last - x.last || who(x.p.dir).name.localeCompare(who(y.p.dir).name))
-  .slice(0, TOP_N)
-  .map((x, i) => ({ rank: i + 1, a: who(x.p.dir), b: who(x.p.other), roles: ['Director', roleOf(x.p)], count: x.count, first: x.first, last: x.last }));
+  .map((p) => ({ a: who(p.dir), b: who(p.other), roles: ['Director', roleOf(p)], films: [...p.films.values()].sort((x, y) => x[0] - y[0]) }));
+
+/* Rank every window the page offers; keep the top PER_WINDOW pairs of each (union), and each window's size.
+   The page re-ranks from the stored film years, so any window works without TMDB calls. */
+const thisYear = new Date().getFullYear();
+const keep = new Set();
+const windows = {};
+for (const w of connectionWindows(thisYear)) {
+  const all = rankWindow(candidates, w);
+  windows[w.id] = all.length;
+  all.slice(0, PER_WINDOW).forEach((p) => keep.add(p.a.id + '-' + p.b.id));
+}
+const stored = candidates.filter((p) => keep.has(p.a.id + '-' + p.b.id));
+const ranked = rankWindow(stored, connectionWindows(thisYear)[0], { limit: 8 });
 
 /* ---------- featured pairs ---------- */
 const featured = FEATURED.map((f) => {
@@ -197,17 +220,24 @@ const featured = FEATURED.map((f) => {
   }
   const other = roleOf(p);
   const roles = [f.a.id === p.dir ? 'Director' : other, f.b.id === p.dir ? 'Director' : other];
-  return { a: f.a, b: f.b, roles, ...summary(p) };
+  const { count, first, last } = summary(p);
+  return { a: f.a, b: f.b, roles, count, first, last };
 });
 
 const out = {
   generatedAt: new Date().toISOString().slice(0, 10),
-  method: { minVotes: MIN_VOTES, minPopularity: floor, seeds: seeds.length, films: films.size },
+  method: { minVotes: MIN_VOTES, minPopularity: floor, seeds: seeds.length, films: films.size, minRows: MIN_ROWS },
   featured,
-  top: ranked,
+  /* qualifying pairs per window (2+ shared films in the window); the page hides windows below minRows */
+  windows,
+  /* pairs: films are [year, collectionId or 0], oldest first */
+  pairs: stored,
 };
-writeFileSync(OUT, JSON.stringify(out, null, 2) + '\n');
+/* Pretty, but with each [year, collection] pair on one line so the file stays small. */
+writeFileSync(OUT, JSON.stringify(out, null, 1).replace(/\[\s+(-?\d+),\s+(-?\d+)\s+\]/g, '[$1,$2]') + '\n');
 console.log('TMDB calls:', calls);
 console.log('featured:', featured.map((f) => f.a.name + ' + ' + f.b.name + ' = ' + f.count).join('; '));
-console.table(ranked.map((r) => ({ rank: r.rank, pair: r.a.name + ' × ' + r.b.name, roles: r.roles.join(' + '), n: r.count, years: r.first + '–' + r.last })));
+console.log('pairs per window:', JSON.stringify(windows));
+console.log('stored pairs:', stored.length);
+console.table(ranked.map((r) => ({ rank: r.rank, pair: r.a.name + ' × ' + r.b.name, roles: r.roles.join(' + '), n: r.projects, years: r.first + '–' + r.last })));
 console.log('wrote', OUT);

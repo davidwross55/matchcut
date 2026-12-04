@@ -46,7 +46,8 @@ node scripts/build-top-connections.mjs
 ```
 
 - It needs a TMDB token: `TMDB_TOKEN` in the environment, or `VITE_TMDB_TOKEN` in `.env`. The token is never printed.
-- It takes about a minute. It prints the strongest pairs before and after the popularity floor so you can tune it.
+- It takes about 90 seconds and about 3,300 calls. It prints the strongest pairs before the popularity floor, the number of qualifying pairs per window (All time, Latest, each decade), and the all-time top 8.
+- A decade needs at least 8 qualifying pairs to get a button on the homepage. If an era comes up short, add names from that era to the seed list and re-run.
 - Edit the seed names at the top of the script, the featured pairs and quick picks in `src/featured.js`, and the floor in `RULES.topConnectionsMinPopularity` (`src/config.js`). Commit the regenerated JSON.
 
 ## Design system: Link

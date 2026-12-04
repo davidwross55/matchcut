@@ -4,7 +4,8 @@ import { APP_NAME, DEMO } from './config.js';
 import { search, getProfile } from './data.js';
 import { img } from './tmdb.js';
 import { draw, hero, stripFrame } from './grid.js';
-import { TRY } from './featured.js';
+import { TRY, TAGLINE } from './featured.js';
+import { connectionWindows, rankWindow } from './model.js';
 import CONNECTIONS from './topConnections.json';
 
 const app = document.getElementById('app');
@@ -173,7 +174,7 @@ function pairName(a, b, cls) {
 }
 
 /* ---------- landing ---------- */
-function landing() {
+function landing(params = new URLSearchParams()) {
   state.token++;
   const frame = shell();
 
@@ -190,7 +191,7 @@ function landing() {
   nav.append(links, el('span', 'hnav-tag', 'Film credits, connected'));
 
   const main = el('main', 'band home');
-  main.append(el('h1', 'home-title', APP_NAME));
+  main.append(el('h1', 'home-title', APP_NAME), el('p', 'home-tag', TAGLINE));
   const row = el('div', 'home-row');
 
   const left = el('div', 'home-search');
@@ -221,13 +222,38 @@ function landing() {
   row.append(left, feat);
   main.append(row);
 
-  /* Top connections: precomputed, ranked by projects together, both people above the popularity floor. */
+  /* Top connections: precomputed pairs (scripts/build-top-connections.mjs), re-ranked here for the chosen window.
+     Windows with fewer than minRows qualifying pairs get no button. The choice lives in the hash (#/?decade=1990s). */
   const topBand = el('section', 'band topc');
   topBand.setAttribute('aria-labelledby', 'topc-h');
   const th = el('div', 'topc-head');
   const h = el('h2', null, 'Top connections');
   h.id = 'topc-h';
-  th.append(h, el('div', 'topc-note', 'Most projects together · well-known names only'));
+  const caption = el('div', 'topc-note');
+  th.append(h, caption);
+  const wins = connectionWindows(new Date().getFullYear()).filter((w) => w.id === 'all' || (CONNECTIONS.windows[w.id] || 0) >= CONNECTIONS.method.minRows);
+  let current = wins.find((w) => w.id === params.get('decade')) || wins[0];
+
+  const seg = el('div', 'seg decades');
+  seg.setAttribute('role', 'radiogroup');
+  seg.setAttribute('aria-label', 'Time window');
+  const radios = wins.map((w) => {
+    const b = el('button', 'lab', w.label);
+    b.type = 'button';
+    b.setAttribute('role', 'radio');
+    b.onclick = () => choose(w, false);
+    seg.append(b);
+    return b;
+  });
+  /* Arrow keys move the choice (radiogroup); Home/End jump to the ends. */
+  seg.onkeydown = (e) => {
+    const i = wins.indexOf(current);
+    const to = { ArrowRight: i + 1, ArrowDown: i + 1, ArrowLeft: i - 1, ArrowUp: i - 1, Home: 0, End: wins.length - 1 }[e.key];
+    if (to === undefined) return;
+    e.preventDefault();
+    choose(wins[(to + wins.length) % wins.length], true);
+  };
+
   const table = el('div', 'topc-table');
   table.setAttribute('role', 'table');
   table.setAttribute('aria-labelledby', 'topc-h');
@@ -238,23 +264,51 @@ function landing() {
     c.setAttribute('role', 'columnheader');
     hr.append(c);
   });
-  table.append(hr);
-  CONNECTIONS.top.forEach((t) => {
-    const r = el('div', 'topc-row');
-    r.setAttribute('role', 'row');
-    [
-      el('div', 'tc-rank', pad2(t.rank)),
-      pairName(t.a, t.b, 'tc-pair'),
-      el('div', 'tc-roles', t.roles.join(' + ')),
-      el('div', 'tc-n', pad2(t.count)),
-      el('div', 'tc-yrs', years(t.first, t.last)),
-    ].forEach((c) => {
-      c.setAttribute('role', 'cell');
-      r.append(c);
+  const rowsBox = el('div', 'topc-rows');
+  table.append(hr, rowsBox);
+
+  function renderRows(animate) {
+    const ranked = rankWindow(CONNECTIONS.pairs, current, { limit: 8 });
+    const rows = ranked.map((t) => {
+      const r = el('div', 'topc-row');
+      r.setAttribute('role', 'row');
+      [
+        el('div', 'tc-rank', pad2(t.rank)),
+        pairName(t.a, t.b, 'tc-pair'),
+        el('div', 'tc-roles', t.roles.join(' + ')),
+        el('div', 'tc-n', pad2(t.projects)),
+        el('div', 'tc-yrs', years(t.first, t.last)),
+      ].forEach((c) => {
+        c.setAttribute('role', 'cell');
+        r.append(c);
+      });
+      return r;
     });
-    table.append(r);
-  });
-  topBand.append(th, table, el('div', 'topc-src', 'Counted from TMDB credits on ' + CONNECTIONS.generatedAt + ': a director plus an actor, composer, editor, cinematographer or writer on the same film; distinct films with ' + CONNECTIONS.method.minVotes + '+ votes.'));
+    if (!rows.length) rows.push(el('div', 'topc-empty', 'Not enough pairs in this window'));
+    rowsBox.replaceChildren(...rows);
+    if (animate) {
+      rowsBox.classList.remove('swap');
+      void rowsBox.offsetWidth; // restart the crossfade
+      rowsBox.classList.add('swap');
+    }
+  }
+  function choose(w, focus) {
+    const changed = w !== current;
+    current = w;
+    radios.forEach((b, i) => {
+      const on = wins[i] === w;
+      b.setAttribute('aria-checked', String(on));
+      b.setAttribute('aria-pressed', String(on)); // shares the Order toggle's styling
+      b.tabIndex = on ? 0 : -1;
+    });
+    if (focus) radios[wins.indexOf(w)].focus();
+    caption.textContent = w.caption;
+    history.replaceState(null, '', w.id === 'all' ? '#/' : '#/?decade=' + w.id);
+    renderRows(changed);
+  }
+
+  topBand.append(th, seg, table, el('div', 'topc-src', 'Counted from TMDB credits on ' + CONNECTIONS.generatedAt + ': a director plus an actor, composer, editor, cinematographer or writer on the same film; distinct films with ' + CONNECTIONS.method.minVotes + '+ votes. Ties go to the pair with more distinct projects (franchises count once), then the most recent.'));
+  choose(current, false);
 
   const jump = (target) => (e) => {
     e.preventDefault();
@@ -479,7 +533,8 @@ function route() {
   }
   else {
     state.trail = [];
-    landing();
+    const q = location.hash.match(/^#\/?\?(.*)$/);
+    landing(new URLSearchParams(q ? q[1] : ''));
   }
 }
 window.addEventListener('hashchange', route);

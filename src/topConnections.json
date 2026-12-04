@@ -1,208 +1,4548 @@
 {
-  "generatedAt": "2026-12-04",
-  "method": {
-    "minVotes": 50,
-    "minPopularity": 1.5,
-    "seeds": 60,
-    "films": 2001
+ "generatedAt": "2026-12-04",
+ "method": {
+  "minVotes": 50,
+  "minPopularity": 1.5,
+  "seeds": 97,
+  "films": 3141,
+  "minRows": 8
+ },
+ "featured": [
+  {
+   "a": {
+    "id": 17881,
+    "name": "Jason Schwartzman"
+   },
+   "b": {
+    "id": 5655,
+    "name": "Wes Anderson"
+   },
+   "roles": [
+    "Actor",
+    "Director"
+   ],
+   "count": 10,
+   "first": 1998,
+   "last": 2023
   },
-  "featured": [
-    {
-      "a": {
-        "id": 17881,
-        "name": "Jason Schwartzman"
-      },
-      "b": {
-        "id": 5655,
-        "name": "Wes Anderson"
-      },
-      "roles": [
-        "Actor",
-        "Director"
-      ],
-      "count": 10,
-      "first": 1998,
-      "last": 2023
-    },
-    {
-      "a": {
-        "id": 1032,
-        "name": "Martin Scorsese"
-      },
-      "b": {
-        "id": 3661,
-        "name": "Thelma Schoonmaker"
-      },
-      "roles": [
-        "Director",
-        "Editor"
-      ],
-      "count": 22,
-      "first": 1968,
-      "last": 2023
-    },
-    {
-      "a": {
-        "id": 510,
-        "name": "Tim Burton"
-      },
-      "b": {
-        "id": 85,
-        "name": "Johnny Depp"
-      },
-      "roles": [
-        "Director",
-        "Actor"
-      ],
-      "count": 8,
-      "first": 1990,
-      "last": 2012
-    }
-  ],
-  "top": [
-    {
-      "rank": 1,
-      "a": {
-        "id": 190,
-        "name": "Clint Eastwood"
-      },
-      "b": {
-        "id": 384,
-        "name": "Joel Cox"
-      },
-      "roles": [
-        "Director",
-        "Editor"
-      ],
-      "count": 32,
-      "first": 1977,
-      "last": 2024
-    },
-    {
-      "rank": 2,
-      "a": {
-        "id": 488,
-        "name": "Steven Spielberg"
-      },
-      "b": {
-        "id": 491,
-        "name": "John Williams"
-      },
-      "roles": [
-        "Director",
-        "Composer"
-      ],
-      "count": 30,
-      "first": 1974,
-      "last": 2026
-    },
-    {
-      "rank": 3,
-      "a": {
-        "id": 24,
-        "name": "Robert Zemeckis"
-      },
-      "b": {
-        "id": 37,
-        "name": "Alan Silvestri"
-      },
-      "roles": [
-        "Director",
-        "Composer"
-      ],
-      "count": 20,
-      "first": 1984,
-      "last": 2024
-    },
-    {
-      "rank": 4,
-      "a": {
-        "id": 510,
-        "name": "Tim Burton"
-      },
-      "b": {
-        "id": 531,
-        "name": "Danny Elfman"
-      },
-      "roles": [
-        "Director",
-        "Composer"
-      ],
-      "count": 17,
-      "first": 1985,
-      "last": 2024
-    },
-    {
-      "rank": 5,
-      "a": {
-        "id": 6159,
-        "name": "Ron Howard"
-      },
-      "b": {
-        "id": 15661,
-        "name": "Clint Howard"
-      },
-      "roles": [
-        "Director",
-        "Actor"
-      ],
-      "count": 17,
-      "first": 1977,
-      "last": 2018
-    },
-    {
-      "rank": 6,
-      "a": {
-        "id": 1243,
-        "name": "Woody Allen"
-      },
-      "b": {
-        "id": 12021,
-        "name": "Mia Farrow"
-      },
-      "roles": [
-        "Director",
-        "Actress"
-      ],
-      "count": 13,
-      "first": 1982,
-      "last": 1992
-    },
-    {
-      "rank": 7,
-      "a": {
-        "id": 7623,
-        "name": "Sam Raimi"
-      },
-      "b": {
-        "id": 11357,
-        "name": "Bruce Campbell"
-      },
-      "roles": [
-        "Director",
-        "Actor"
-      ],
-      "count": 12,
-      "first": 1979,
-      "last": 2022
-    },
-    {
-      "rank": 8,
-      "a": {
-        "id": 1032,
-        "name": "Martin Scorsese"
-      },
-      "b": {
-        "id": 380,
-        "name": "Robert De Niro"
-      },
-      "roles": [
-        "Director",
-        "Actor"
-      ],
-      "count": 11,
-      "first": 1973,
-      "last": 2023
-    }
-  ]
+  {
+   "a": {
+    "id": 1032,
+    "name": "Martin Scorsese"
+   },
+   "b": {
+    "id": 3661,
+    "name": "Thelma Schoonmaker"
+   },
+   "roles": [
+    "Director",
+    "Editor"
+   ],
+   "count": 22,
+   "first": 1968,
+   "last": 2023
+  },
+  {
+   "a": {
+    "id": 510,
+    "name": "Tim Burton"
+   },
+   "b": {
+    "id": 85,
+    "name": "Johnny Depp"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "count": 8,
+   "first": 1990,
+   "last": 2012
+  }
+ ],
+ "windows": {
+  "all": 893,
+  "latest": 49,
+  "2020s": 87,
+  "2010s": 142,
+  "2000s": 185,
+  "1990s": 125,
+  "1980s": 84,
+  "1970s": 24,
+  "1960s": 15
+ },
+ "pairs": [
+  {
+   "a": {
+    "id": 4762,
+    "name": "Paul Thomas Anderson"
+   },
+   "b": {
+    "id": 4764,
+    "name": "John C. Reilly"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [1997,0],
+    [1997,0],
+    [1999,0],
+    [2021,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 4762,
+    "name": "Paul Thomas Anderson"
+   },
+   "b": {
+    "id": 1233,
+    "name": "Philip Seymour Hoffman"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [1997,0],
+    [1997,0],
+    [1999,0],
+    [2002,0],
+    [2003,0],
+    [2012,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 4762,
+    "name": "Paul Thomas Anderson"
+   },
+   "b": {
+    "id": 4766,
+    "name": "Melora Walters"
+   },
+   "roles": [
+    "Director",
+    "Actress"
+   ],
+   "films": [
+    [1997,0],
+    [1997,0],
+    [1999,0],
+    [2012,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 4762,
+    "name": "Paul Thomas Anderson"
+   },
+   "b": {
+    "id": 658,
+    "name": "Alfred Molina"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [1997,0],
+    [1999,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 488,
+    "name": "Steven Spielberg"
+   },
+   "b": {
+    "id": 491,
+    "name": "John Williams"
+   },
+   "roles": [
+    "Director",
+    "Composer"
+   ],
+   "films": [
+    [1974,0],
+    [1975,2366],
+    [1977,0],
+    [1979,0],
+    [1981,84],
+    [1982,0],
+    [1984,84],
+    [1987,0],
+    [1989,0],
+    [1989,84],
+    [1991,0],
+    [1993,328],
+    [1993,0],
+    [1997,328],
+    [1997,0],
+    [1998,0],
+    [2001,0],
+    [2002,0],
+    [2002,0],
+    [2004,0],
+    [2005,0],
+    [2005,0],
+    [2008,84],
+    [2011,1767122],
+    [2011,0],
+    [2012,0],
+    [2016,0],
+    [2017,0],
+    [2022,0],
+    [2026,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 4762,
+    "name": "Paul Thomas Anderson"
+   },
+   "b": {
+    "id": 2228,
+    "name": "Sean Penn"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [2021,0],
+    [2025,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 525,
+    "name": "Christopher Nolan"
+   },
+   "b": {
+    "id": 3894,
+    "name": "Christian Bale"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [2005,263],
+    [2006,0],
+    [2008,263],
+    [2012,263]
+   ]
+  },
+  {
+   "a": {
+    "id": 525,
+    "name": "Christopher Nolan"
+   },
+   "b": {
+    "id": 3895,
+    "name": "Michael Caine"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [2005,263],
+    [2006,0],
+    [2008,263],
+    [2010,0],
+    [2012,263],
+    [2014,0],
+    [2017,0],
+    [2020,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 525,
+    "name": "Christopher Nolan"
+   },
+   "b": {
+    "id": 2037,
+    "name": "Cillian Murphy"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [2005,263],
+    [2008,263],
+    [2010,0],
+    [2012,263],
+    [2017,0],
+    [2023,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 525,
+    "name": "Christopher Nolan"
+   },
+   "b": {
+    "id": 947,
+    "name": "Hans Zimmer"
+   },
+   "roles": [
+    "Director",
+    "Composer"
+   ],
+   "films": [
+    [2005,263],
+    [2008,263],
+    [2010,0],
+    [2012,263],
+    [2014,0],
+    [2017,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 525,
+    "name": "Christopher Nolan"
+   },
+   "b": {
+    "id": 2524,
+    "name": "Tom Hardy"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [2010,0],
+    [2012,263],
+    [2017,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 525,
+    "name": "Christopher Nolan"
+   },
+   "b": {
+    "id": 40039,
+    "name": "Josh Stewart"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [2012,263],
+    [2014,0],
+    [2020,0],
+    [2026,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 525,
+    "name": "Christopher Nolan"
+   },
+   "b": {
+    "id": 1892,
+    "name": "Matt Damon"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [2014,0],
+    [2023,0],
+    [2026,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 525,
+    "name": "Christopher Nolan"
+   },
+   "b": {
+    "id": 11288,
+    "name": "Robert Pattinson"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [2020,0],
+    [2026,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 525,
+    "name": "Christopher Nolan"
+   },
+   "b": {
+    "id": 1227717,
+    "name": "Himesh Patel"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [2020,0],
+    [2026,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 525,
+    "name": "Christopher Nolan"
+   },
+   "b": {
+    "id": 67206,
+    "name": "Andrew Howard"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [2020,0],
+    [2026,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 525,
+    "name": "Christopher Nolan"
+   },
+   "b": {
+    "id": 928158,
+    "name": "Ludwig Göransson"
+   },
+   "roles": [
+    "Director",
+    "Composer"
+   ],
+   "films": [
+    [2020,0],
+    [2023,0],
+    [2026,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 525,
+    "name": "Christopher Nolan"
+   },
+   "b": {
+    "id": 227564,
+    "name": "Benny Safdie"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [2023,0],
+    [2026,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 525,
+    "name": "Christopher Nolan"
+   },
+   "b": {
+    "id": 1736,
+    "name": "James Remar"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [2023,0],
+    [2026,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 578,
+    "name": "Ridley Scott"
+   },
+   "b": {
+    "id": 934,
+    "name": "Russell Crowe"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [2000,1069584],
+    [2006,0],
+    [2007,0],
+    [2008,0],
+    [2010,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 578,
+    "name": "Ridley Scott"
+   },
+   "b": {
+    "id": 947,
+    "name": "Hans Zimmer"
+   },
+   "roles": [
+    "Director",
+    "Composer"
+   ],
+   "films": [
+    [1989,0],
+    [1991,0],
+    [2000,1069584],
+    [2001,9743],
+    [2001,0],
+    [2003,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 578,
+    "name": "Ridley Scott"
+   },
+   "b": {
+    "id": 17288,
+    "name": "Michael Fassbender"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [2012,135416],
+    [2013,0],
+    [2017,135416]
+   ]
+  },
+  {
+   "a": {
+    "id": 190,
+    "name": "Clint Eastwood"
+   },
+   "b": {
+    "id": 3713,
+    "name": "Frances Fisher"
+   },
+   "roles": [
+    "Director",
+    "Actress"
+   ],
+   "films": [
+    [1992,0],
+    [1999,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 190,
+    "name": "Clint Eastwood"
+   },
+   "b": {
+    "id": 384,
+    "name": "Joel Cox"
+   },
+   "roles": [
+    "Director",
+    "Editor"
+   ],
+   "films": [
+    [1977,0],
+    [1980,0],
+    [1982,0],
+    [1983,10456],
+    [1985,0],
+    [1986,0],
+    [1988,0],
+    [1990,0],
+    [1990,0],
+    [1992,0],
+    [1993,0],
+    [1995,0],
+    [1997,0],
+    [1997,0],
+    [1999,0],
+    [2000,0],
+    [2002,0],
+    [2003,0],
+    [2004,0],
+    [2006,261382],
+    [2006,261382],
+    [2008,0],
+    [2008,0],
+    [2009,0],
+    [2010,0],
+    [2011,0],
+    [2014,0],
+    [2014,0],
+    [2018,0],
+    [2019,0],
+    [2021,0],
+    [2024,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 4385,
+    "name": "Sergio Leone"
+   },
+   "b": {
+    "id": 190,
+    "name": "Clint Eastwood"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [1964,0],
+    [1965,0],
+    [1966,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 4385,
+    "name": "Sergio Leone"
+   },
+   "b": {
+    "id": 4078,
+    "name": "Lee Van Cleef"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [1965,0],
+    [1966,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 190,
+    "name": "Clint Eastwood"
+   },
+   "b": {
+    "id": 928572,
+    "name": "Scott Eastwood"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [2006,261382],
+    [2008,0],
+    [2009,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 488,
+    "name": "Steven Spielberg"
+   },
+   "b": {
+    "id": 3,
+    "name": "Harrison Ford"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [1981,84],
+    [1984,84],
+    [1989,84],
+    [2008,84]
+   ]
+  },
+  {
+   "a": {
+    "id": 488,
+    "name": "Steven Spielberg"
+   },
+   "b": {
+    "id": 3037,
+    "name": "Richard Dreyfuss"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [1975,2366],
+    [1977,0],
+    [1989,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 488,
+    "name": "Steven Spielberg"
+   },
+   "b": {
+    "id": 40900,
+    "name": "Mark Rylance"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [2015,0],
+    [2016,0],
+    [2018,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 1032,
+    "name": "Martin Scorsese"
+   },
+   "b": {
+    "id": 1037,
+    "name": "Harvey Keitel"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [1968,0],
+    [1973,0],
+    [1974,0],
+    [1976,0],
+    [1988,0],
+    [2019,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 1032,
+    "name": "Martin Scorsese"
+   },
+   "b": {
+    "id": 2165,
+    "name": "Rosanna Arquette"
+   },
+   "roles": [
+    "Director",
+    "Actress"
+   ],
+   "films": [
+    [1985,0],
+    [1989,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 1032,
+    "name": "Martin Scorsese"
+   },
+   "b": {
+    "id": 6193,
+    "name": "Leonardo DiCaprio"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [2002,0],
+    [2004,0],
+    [2006,0],
+    [2010,0],
+    [2013,0],
+    [2015,0],
+    [2023,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 1032,
+    "name": "Martin Scorsese"
+   },
+   "b": {
+    "id": 380,
+    "name": "Robert De Niro"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [1973,0],
+    [1976,0],
+    [1977,0],
+    [1980,0],
+    [1982,0],
+    [1990,0],
+    [1991,0],
+    [1995,0],
+    [2015,0],
+    [2019,0],
+    [2023,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 1776,
+    "name": "Francis Ford Coppola"
+   },
+   "b": {
+    "id": 3094,
+    "name": "Talia Shire"
+   },
+   "roles": [
+    "Director",
+    "Actress"
+   ],
+   "films": [
+    [1972,230],
+    [1974,230],
+    [1989,0],
+    [1990,230],
+    [1992,0],
+    [2024,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 1776,
+    "name": "Francis Ford Coppola"
+   },
+   "b": {
+    "id": 1769,
+    "name": "Sofia Coppola"
+   },
+   "roles": [
+    "Director",
+    "Actress"
+   ],
+   "films": [
+    [1972,230],
+    [1974,230],
+    [1983,0],
+    [1983,0],
+    [1984,0],
+    [1986,0],
+    [1988,0],
+    [1989,0],
+    [1990,230],
+    [1992,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 1243,
+    "name": "Woody Allen"
+   },
+   "b": {
+    "id": 12021,
+    "name": "Mia Farrow"
+   },
+   "roles": [
+    "Director",
+    "Actress"
+   ],
+   "films": [
+    [1982,0],
+    [1983,0],
+    [1984,0],
+    [1985,0],
+    [1986,0],
+    [1987,0],
+    [1987,0],
+    [1988,0],
+    [1989,0],
+    [1989,0],
+    [1990,0],
+    [1991,0],
+    [1992,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 1243,
+    "name": "Woody Allen"
+   },
+   "b": {
+    "id": 199,
+    "name": "Julie Kavner"
+   },
+   "roles": [
+    "Director",
+    "Actress"
+   ],
+   "films": [
+    [1986,0],
+    [1987,0],
+    [1989,0],
+    [1990,0],
+    [1991,0],
+    [1994,0],
+    [1997,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 1243,
+    "name": "Woody Allen"
+   },
+   "b": {
+    "id": 16376,
+    "name": "Larry David"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [1987,0],
+    [1989,0],
+    [2009,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 1243,
+    "name": "Woody Allen"
+   },
+   "b": {
+    "id": 5170,
+    "name": "Mike Starr"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [1987,0],
+    [1989,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 1032,
+    "name": "Martin Scorsese"
+   },
+   "b": {
+    "id": 1038,
+    "name": "Jodie Foster"
+   },
+   "roles": [
+    "Director",
+    "Actress"
+   ],
+   "films": [
+    [1974,0],
+    [1976,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 1032,
+    "name": "Martin Scorsese"
+   },
+   "b": {
+    "id": 141,
+    "name": "David Carradine"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [1972,0],
+    [1973,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 24,
+    "name": "Robert Zemeckis"
+   },
+   "b": {
+    "id": 1062,
+    "name": "Christopher Lloyd"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [1985,264],
+    [1988,0],
+    [1989,264],
+    [1990,264]
+   ]
+  },
+  {
+   "a": {
+    "id": 24,
+    "name": "Robert Zemeckis"
+   },
+   "b": {
+    "id": 37,
+    "name": "Alan Silvestri"
+   },
+   "roles": [
+    "Director",
+    "Composer"
+   ],
+   "films": [
+    [1984,89264],
+    [1985,264],
+    [1988,0],
+    [1989,264],
+    [1990,264],
+    [1992,0],
+    [1994,0],
+    [1997,0],
+    [2000,0],
+    [2000,0],
+    [2004,1234824],
+    [2007,0],
+    [2009,0],
+    [2012,0],
+    [2015,0],
+    [2016,0],
+    [2018,0],
+    [2020,0],
+    [2022,0],
+    [2024,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 24,
+    "name": "Robert Zemeckis"
+   },
+   "b": {
+    "id": 31,
+    "name": "Tom Hanks"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [1994,0],
+    [2000,0],
+    [2004,1234824],
+    [2015,0],
+    [2022,0],
+    [2024,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 5026,
+    "name": "Akira Kurosawa"
+   },
+   "b": {
+    "id": 33135,
+    "name": "Chishū Ryū"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [1960,0],
+    [1965,0],
+    [1990,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 6159,
+    "name": "Ron Howard"
+   },
+   "b": {
+    "id": 15661,
+    "name": "Clint Howard"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [1977,0],
+    [1982,0],
+    [1984,248126],
+    [1985,86307],
+    [1986,0],
+    [1989,0],
+    [1991,597142],
+    [1992,0],
+    [1994,0],
+    [1995,0],
+    [1999,0],
+    [2000,1738568],
+    [2003,0],
+    [2005,0],
+    [2008,0],
+    [2011,0],
+    [2018,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 6159,
+    "name": "Ron Howard"
+   },
+   "b": {
+    "id": 30697,
+    "name": "Jim Meskimen"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [1994,0],
+    [1995,0],
+    [1999,0],
+    [2000,1738568],
+    [2008,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 6159,
+    "name": "Ron Howard"
+   },
+   "b": {
+    "id": 947,
+    "name": "Hans Zimmer"
+   },
+   "roles": [
+    "Director",
+    "Composer"
+   ],
+   "films": [
+    [1991,597142],
+    [2006,115776],
+    [2008,0],
+    [2009,115776],
+    [2011,0],
+    [2013,0],
+    [2016,115776],
+    [2020,0],
+    [2025,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 5281,
+    "name": "Spike Lee"
+   },
+   "b": {
+    "id": 4808,
+    "name": "Giancarlo Esposito"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [1988,0],
+    [1989,0],
+    [1990,0],
+    [1991,0],
+    [1992,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 5281,
+    "name": "Spike Lee"
+   },
+   "b": {
+    "id": 1241,
+    "name": "John Turturro"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [1989,0],
+    [1990,0],
+    [1991,0],
+    [1995,0],
+    [1996,0],
+    [1998,0],
+    [1999,0],
+    [2004,0],
+    [2008,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 5281,
+    "name": "Spike Lee"
+   },
+   "b": {
+    "id": 2231,
+    "name": "Samuel L. Jackson"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [1988,0],
+    [1989,0],
+    [1990,0],
+    [1991,0],
+    [2013,0],
+    [2015,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 5281,
+    "name": "Spike Lee"
+   },
+   "b": {
+    "id": 5292,
+    "name": "Denzel Washington"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [1990,0],
+    [1992,0],
+    [1998,0],
+    [2006,631194],
+    [2025,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 5281,
+    "name": "Spike Lee"
+   },
+   "b": {
+    "id": 18792,
+    "name": "Delroy Lindo"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [1992,0],
+    [1994,0],
+    [1995,0],
+    [2020,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 5281,
+    "name": "Spike Lee"
+   },
+   "b": {
+    "id": 5578,
+    "name": "Debi Mazar"
+   },
+   "roles": [
+    "Director",
+    "Actress"
+   ],
+   "films": [
+    [1991,0],
+    [1992,0],
+    [1996,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 5281,
+    "name": "Spike Lee"
+   },
+   "b": {
+    "id": 11486,
+    "name": "Michael Imperioli"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [1991,0],
+    [1992,0],
+    [1995,0],
+    [1996,0],
+    [1999,0],
+    [2013,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 5281,
+    "name": "Spike Lee"
+   },
+   "b": {
+    "id": 4889,
+    "name": "Kim Director"
+   },
+   "roles": [
+    "Director",
+    "Actress"
+   ],
+   "films": [
+    [1998,0],
+    [1999,0],
+    [2000,0],
+    [2004,0],
+    [2006,631194]
+   ]
+  },
+  {
+   "a": {
+    "id": 108,
+    "name": "Peter Jackson"
+   },
+   "b": {
+    "id": 1327,
+    "name": "Ian McKellen"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [2001,119],
+    [2002,119],
+    [2003,119],
+    [2012,121938],
+    [2013,121938],
+    [2014,121938]
+   ]
+  },
+  {
+   "a": {
+    "id": 108,
+    "name": "Peter Jackson"
+   },
+   "b": {
+    "id": 1333,
+    "name": "Andy Serkis"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [2001,119],
+    [2002,119],
+    [2003,119],
+    [2005,0],
+    [2012,121938]
+   ]
+  },
+  {
+   "a": {
+    "id": 108,
+    "name": "Peter Jackson"
+   },
+   "b": {
+    "id": 112,
+    "name": "Cate Blanchett"
+   },
+   "roles": [
+    "Director",
+    "Actress"
+   ],
+   "films": [
+    [2001,119],
+    [2002,119],
+    [2003,119],
+    [2012,121938],
+    [2013,121938],
+    [2014,121938]
+   ]
+  },
+  {
+   "a": {
+    "id": 108,
+    "name": "Peter Jackson"
+   },
+   "b": {
+    "id": 72095,
+    "name": "Lee Pace"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [2012,121938],
+    [2013,121938],
+    [2014,121938]
+   ]
+  },
+  {
+   "a": {
+    "id": 108,
+    "name": "Peter Jackson"
+   },
+   "b": {
+    "id": 71580,
+    "name": "Benedict Cumberbatch"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [2012,121938],
+    [2013,121938],
+    [2014,121938]
+   ]
+  },
+  {
+   "a": {
+    "id": 108,
+    "name": "Peter Jackson"
+   },
+   "b": {
+    "id": 207558,
+    "name": "Aidan Turner"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [2012,121938],
+    [2013,121938],
+    [2014,121938]
+   ]
+  },
+  {
+   "a": {
+    "id": 108,
+    "name": "Peter Jackson"
+   },
+   "b": {
+    "id": 95047,
+    "name": "Graham McTavish"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [2012,121938],
+    [2013,121938],
+    [2014,121938]
+   ]
+  },
+  {
+   "a": {
+    "id": 108,
+    "name": "Peter Jackson"
+   },
+   "b": {
+    "id": 34715,
+    "name": "James Nesbitt"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [2012,121938],
+    [2013,121938],
+    [2014,121938]
+   ]
+  },
+  {
+   "a": {
+    "id": 108,
+    "name": "Peter Jackson"
+   },
+   "b": {
+    "id": 10828,
+    "name": "Guillermo del Toro"
+   },
+   "roles": [
+    "Director",
+    "Writer"
+   ],
+   "films": [
+    [2012,121938],
+    [2013,121938],
+    [2014,121938]
+   ]
+  },
+  {
+   "a": {
+    "id": 10828,
+    "name": "Guillermo del Toro"
+   },
+   "b": {
+    "id": 2372,
+    "name": "Ron Perlman"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [1993,0],
+    [2002,735],
+    [2004,17235],
+    [2008,17235],
+    [2013,363369],
+    [2021,0],
+    [2022,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 10828,
+    "name": "Guillermo del Toro"
+   },
+   "b": {
+    "id": 17005,
+    "name": "Doug Jones"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [1997,10721],
+    [2004,17235],
+    [2006,0],
+    [2008,17235],
+    [2015,0],
+    [2017,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 10828,
+    "name": "Guillermo del Toro"
+   },
+   "b": {
+    "id": 39659,
+    "name": "Burn Gorman"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [2013,363369],
+    [2015,0],
+    [2022,0],
+    [2025,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 10828,
+    "name": "Guillermo del Toro"
+   },
+   "b": {
+    "id": 27319,
+    "name": "Christoph Waltz"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [2022,0],
+    [2025,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 10828,
+    "name": "Guillermo del Toro"
+   },
+   "b": {
+    "id": 11180,
+    "name": "David Bradley"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [2022,0],
+    [2025,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 1776,
+    "name": "Francis Ford Coppola"
+   },
+   "b": {
+    "id": 2882,
+    "name": "Diane Lane"
+   },
+   "roles": [
+    "Director",
+    "Actress"
+   ],
+   "films": [
+    [1983,0],
+    [1983,0],
+    [1984,0],
+    [1996,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 1776,
+    "name": "Francis Ford Coppola"
+   },
+   "b": {
+    "id": 2963,
+    "name": "Nicolas Cage"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [1983,0],
+    [1984,0],
+    [1986,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 1776,
+    "name": "Francis Ford Coppola"
+   },
+   "b": {
+    "id": 2975,
+    "name": "Laurence Fishburne"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [1979,0],
+    [1983,0],
+    [1984,0],
+    [1987,0],
+    [2024,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 1776,
+    "name": "Francis Ford Coppola"
+   },
+   "b": {
+    "id": 2887,
+    "name": "Tom Waits"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [1982,0],
+    [1983,0],
+    [1983,0],
+    [1984,0],
+    [1992,0],
+    [2011,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 1776,
+    "name": "Francis Ford Coppola"
+   },
+   "b": {
+    "id": 1158,
+    "name": "Al Pacino"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [1972,230],
+    [1974,230],
+    [1990,230],
+    [1992,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 1776,
+    "name": "Francis Ford Coppola"
+   },
+   "b": {
+    "id": 3092,
+    "name": "Diane Keaton"
+   },
+   "roles": [
+    "Director",
+    "Actress"
+   ],
+   "films": [
+    [1972,230],
+    [1974,230],
+    [1990,230],
+    [1992,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 1776,
+    "name": "Francis Ford Coppola"
+   },
+   "b": {
+    "id": 3087,
+    "name": "Robert Duvall"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [1969,0],
+    [1972,230],
+    [1974,230],
+    [1974,0],
+    [1979,0],
+    [1992,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 1776,
+    "name": "Francis Ford Coppola"
+   },
+   "b": {
+    "id": 3085,
+    "name": "James Caan"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [1969,0],
+    [1972,230],
+    [1974,230],
+    [1987,0],
+    [1992,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 1776,
+    "name": "Francis Ford Coppola"
+   },
+   "b": {
+    "id": 3084,
+    "name": "Marlon Brando"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [1972,230],
+    [1979,0],
+    [1992,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 1776,
+    "name": "Francis Ford Coppola"
+   },
+   "b": {
+    "id": 923,
+    "name": "Dean Stockwell"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [1987,0],
+    [1988,0],
+    [1997,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 1243,
+    "name": "Woody Allen"
+   },
+   "b": {
+    "id": 3092,
+    "name": "Diane Keaton"
+   },
+   "roles": [
+    "Director",
+    "Actress"
+   ],
+   "films": [
+    [1973,0],
+    [1975,0],
+    [1977,0],
+    [1978,0],
+    [1979,0],
+    [1987,0],
+    [1993,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 1243,
+    "name": "Woody Allen"
+   },
+   "b": {
+    "id": 12900,
+    "name": "Wallace Shawn"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [1979,0],
+    [1987,0],
+    [1991,0],
+    [2001,0],
+    [2004,0],
+    [2020,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 1243,
+    "name": "Woody Allen"
+   },
+   "b": {
+    "id": 4432,
+    "name": "Frances Conroy"
+   },
+   "roles": [
+    "Director",
+    "Actress"
+   ],
+   "films": [
+    [1979,0],
+    [1988,0],
+    [1989,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 1243,
+    "name": "Woody Allen"
+   },
+   "b": {
+    "id": 1902,
+    "name": "Dianne Wiest"
+   },
+   "roles": [
+    "Director",
+    "Actress"
+   ],
+   "films": [
+    [1985,0],
+    [1986,0],
+    [1987,0],
+    [1987,0],
+    [1994,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 1243,
+    "name": "Woody Allen"
+   },
+   "b": {
+    "id": 8975,
+    "name": "Sam Waterston"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [1978,0],
+    [1986,0],
+    [1987,0],
+    [1989,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 1243,
+    "name": "Woody Allen"
+   },
+   "b": {
+    "id": 2167,
+    "name": "Mercedes Ruehl"
+   },
+   "roles": [
+    "Director",
+    "Actress"
+   ],
+   "films": [
+    [1987,0],
+    [1989,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 1243,
+    "name": "Woody Allen"
+   },
+   "b": {
+    "id": 1245,
+    "name": "Scarlett Johansson"
+   },
+   "roles": [
+    "Director",
+    "Actress"
+   ],
+   "films": [
+    [2005,0],
+    [2006,0],
+    [2008,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 240,
+    "name": "Stanley Kubrick"
+   },
+   "b": {
+    "id": 12446,
+    "name": "Peter Sellers"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [1962,0],
+    [1964,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 1884,
+    "name": "Steven Soderbergh"
+   },
+   "b": {
+    "id": 1461,
+    "name": "George Clooney"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [1998,0],
+    [2001,304],
+    [2002,0],
+    [2004,304],
+    [2006,0],
+    [2007,304]
+   ]
+  },
+  {
+   "a": {
+    "id": 1884,
+    "name": "Steven Soderbergh"
+   },
+   "b": {
+    "id": 1892,
+    "name": "Matt Damon"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [2001,304],
+    [2004,304],
+    [2007,304],
+    [2008,86774],
+    [2009,0],
+    [2011,0],
+    [2013,0],
+    [2018,0],
+    [2021,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 1884,
+    "name": "Steven Soderbergh"
+   },
+   "b": {
+    "id": 1204,
+    "name": "Julia Roberts"
+   },
+   "roles": [
+    "Director",
+    "Actress"
+   ],
+   "films": [
+    [2000,0],
+    [2001,304],
+    [2002,0],
+    [2004,304]
+   ]
+  },
+  {
+   "a": {
+    "id": 1884,
+    "name": "Steven Soderbergh"
+   },
+   "b": {
+    "id": 1896,
+    "name": "Don Cheadle"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [1998,0],
+    [2000,0],
+    [2001,304],
+    [2004,304],
+    [2007,304],
+    [2021,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 1884,
+    "name": "Steven Soderbergh"
+   },
+   "b": {
+    "id": 19492,
+    "name": "Viola Davis"
+   },
+   "roles": [
+    "Director",
+    "Actress"
+   ],
+   "films": [
+    [1998,0],
+    [2000,0],
+    [2001,304],
+    [2002,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 564,
+    "name": "Richard Linklater"
+   },
+   "b": {
+    "id": 569,
+    "name": "Ethan Hawke"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [1995,123800],
+    [1998,0],
+    [2001,0],
+    [2001,0],
+    [2004,123800],
+    [2006,0],
+    [2013,123800],
+    [2014,0],
+    [2018,0],
+    [2025,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 1884,
+    "name": "Steven Soderbergh"
+   },
+   "b": {
+    "id": 2371446,
+    "name": "Julia Fox"
+   },
+   "roles": [
+    "Director",
+    "Actress"
+   ],
+   "films": [
+    [2021,0],
+    [2025,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 1884,
+    "name": "Steven Soderbergh"
+   },
+   "b": {
+    "id": 3926,
+    "name": "Albert Finney"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [2000,0],
+    [2000,0],
+    [2004,304]
+   ]
+  },
+  {
+   "a": {
+    "id": 1884,
+    "name": "Steven Soderbergh"
+   },
+   "b": {
+    "id": 1121,
+    "name": "Benicio del Toro"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [2000,0],
+    [2008,86774],
+    [2008,86774],
+    [2021,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 1884,
+    "name": "Steven Soderbergh"
+   },
+   "b": {
+    "id": 38673,
+    "name": "Channing Tatum"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [2011,0],
+    [2012,328247],
+    [2013,0],
+    [2017,0],
+    [2023,328247]
+   ]
+  },
+  {
+   "a": {
+    "id": 138,
+    "name": "Quentin Tarantino"
+   },
+   "b": {
+    "id": 2231,
+    "name": "Samuel L. Jackson"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [1994,0],
+    [1997,0],
+    [2004,2883],
+    [2009,0],
+    [2011,0],
+    [2012,0],
+    [2015,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 138,
+    "name": "Quentin Tarantino"
+   },
+   "b": {
+    "id": 3129,
+    "name": "Tim Roth"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [1992,0],
+    [1994,0],
+    [1995,0],
+    [2015,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 138,
+    "name": "Quentin Tarantino"
+   },
+   "b": {
+    "id": 884,
+    "name": "Steve Buscemi"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [1991,0],
+    [1992,0],
+    [1994,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 138,
+    "name": "Quentin Tarantino"
+   },
+   "b": {
+    "id": 147,
+    "name": "Michael Madsen"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [1992,0],
+    [2003,2883],
+    [2004,2883],
+    [2011,0],
+    [2015,0],
+    [2019,1458846]
+   ]
+  },
+  {
+   "a": {
+    "id": 138,
+    "name": "Quentin Tarantino"
+   },
+   "b": {
+    "id": 16847,
+    "name": "Eli Roth"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [2007,0],
+    [2007,0],
+    [2009,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 138,
+    "name": "Quentin Tarantino"
+   },
+   "b": {
+    "id": 6905,
+    "name": "Bruce Dern"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [2012,0],
+    [2015,0],
+    [2019,1458846]
+   ]
+  },
+  {
+   "a": {
+    "id": 2710,
+    "name": "James Cameron"
+   },
+   "b": {
+    "id": 2712,
+    "name": "Michael Biehn"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [1984,528],
+    [1986,8091],
+    [1989,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 2710,
+    "name": "James Cameron"
+   },
+   "b": {
+    "id": 2714,
+    "name": "Lance Henriksen"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [1982,212279],
+    [1984,528],
+    [1986,8091]
+   ]
+  },
+  {
+   "a": {
+    "id": 14392,
+    "name": "Kathryn Bigelow"
+   },
+   "b": {
+    "id": 3197,
+    "name": "Tom Sizemore"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [1990,0],
+    [1991,0],
+    [1995,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 2710,
+    "name": "James Cameron"
+   },
+   "b": {
+    "id": 30485,
+    "name": "CCH Pounder"
+   },
+   "roles": [
+    "Director",
+    "Actress"
+   ],
+   "films": [
+    [2009,87096],
+    [2022,87096],
+    [2025,87096]
+   ]
+  },
+  {
+   "a": {
+    "id": 5655,
+    "name": "Wes Anderson"
+   },
+   "b": {
+    "id": 17419,
+    "name": "Bryan Cranston"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [2018,0],
+    [2023,0],
+    [2025,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 5655,
+    "name": "Wes Anderson"
+   },
+   "b": {
+    "id": 12438,
+    "name": "Bob Balaban"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [2012,0],
+    [2012,0],
+    [2014,0],
+    [2018,0],
+    [2021,0],
+    [2023,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 5655,
+    "name": "Wes Anderson"
+   },
+   "b": {
+    "id": 819,
+    "name": "Edward Norton"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [2012,0],
+    [2014,0],
+    [2018,0],
+    [2021,0],
+    [2023,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 5655,
+    "name": "Wes Anderson"
+   },
+   "b": {
+    "id": 1532,
+    "name": "Bill Murray"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [1998,0],
+    [2001,0],
+    [2004,0],
+    [2007,1437893],
+    [2009,0],
+    [2012,0],
+    [2014,0],
+    [2018,0],
+    [2021,0],
+    [2025,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 5655,
+    "name": "Wes Anderson"
+   },
+   "b": {
+    "id": 1037,
+    "name": "Harvey Keitel"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [2012,0],
+    [2014,0],
+    [2018,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 5655,
+    "name": "Wes Anderson"
+   },
+   "b": {
+    "id": 1245,
+    "name": "Scarlett Johansson"
+   },
+   "roles": [
+    "Director",
+    "Actress"
+   ],
+   "films": [
+    [2018,0],
+    [2023,0],
+    [2025,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 5655,
+    "name": "Wes Anderson"
+   },
+   "b": {
+    "id": 3063,
+    "name": "Tilda Swinton"
+   },
+   "roles": [
+    "Director",
+    "Actress"
+   ],
+   "films": [
+    [2012,0],
+    [2014,0],
+    [2018,0],
+    [2021,0],
+    [2023,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 5655,
+    "name": "Wes Anderson"
+   },
+   "b": {
+    "id": 5657,
+    "name": "Anjelica Huston"
+   },
+   "roles": [
+    "Director",
+    "Actress"
+   ],
+   "films": [
+    [2001,0],
+    [2004,0],
+    [2007,1437893],
+    [2018,0],
+    [2021,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 564,
+    "name": "Richard Linklater"
+   },
+   "b": {
+    "id": 83271,
+    "name": "Glen Powell"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [2006,0],
+    [2016,0],
+    [2022,0],
+    [2024,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 1776,
+    "name": "Francis Ford Coppola"
+   },
+   "b": {
+    "id": 3,
+    "name": "Harrison Ford"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [1974,0],
+    [1979,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 2226,
+    "name": "Sydney Pollack"
+   },
+   "b": {
+    "id": 4135,
+    "name": "Robert Redford"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [1966,0],
+    [1972,0],
+    [1973,0],
+    [1975,0],
+    [1979,0],
+    [1985,0],
+    [1990,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 2226,
+    "name": "Sydney Pollack"
+   },
+   "b": {
+    "id": 12850,
+    "name": "Dabney Coleman"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [1965,0],
+    [1966,0],
+    [1968,0],
+    [1982,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 1056121,
+    "name": "Ryan Coogler"
+   },
+   "b": {
+    "id": 135651,
+    "name": "Michael B. Jordan"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [2013,0],
+    [2015,553717],
+    [2018,529892],
+    [2022,529892],
+    [2025,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 1056121,
+    "name": "Ryan Coogler"
+   },
+   "b": {
+    "id": 928158,
+    "name": "Ludwig Göransson"
+   },
+   "roles": [
+    "Director",
+    "Composer"
+   ],
+   "films": [
+    [2013,0],
+    [2015,553717],
+    [2018,529892],
+    [2022,529892],
+    [2025,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 5655,
+    "name": "Wes Anderson"
+   },
+   "b": {
+    "id": 17881,
+    "name": "Jason Schwartzman"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [1998,0],
+    [2007,1437893],
+    [2007,1437893],
+    [2009,0],
+    [2012,0],
+    [2012,0],
+    [2013,0],
+    [2014,0],
+    [2021,0],
+    [2023,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 5655,
+    "name": "Wes Anderson"
+   },
+   "b": {
+    "id": 5293,
+    "name": "Willem Dafoe"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [2004,0],
+    [2009,0],
+    [2014,0],
+    [2021,0],
+    [2023,0],
+    [2025,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 5655,
+    "name": "Wes Anderson"
+   },
+   "b": {
+    "id": 887,
+    "name": "Owen Wilson"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [1993,0],
+    [1996,0],
+    [1998,0],
+    [2001,0],
+    [2004,0],
+    [2007,1437893],
+    [2009,0],
+    [2014,0],
+    [2021,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 5655,
+    "name": "Wes Anderson"
+   },
+   "b": {
+    "id": 36422,
+    "name": "Luke Wilson"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [1993,0],
+    [1996,0],
+    [1998,0],
+    [2001,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 5655,
+    "name": "Wes Anderson"
+   },
+   "b": {
+    "id": 5469,
+    "name": "Ralph Fiennes"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [2014,0],
+    [2023,0],
+    [2023,0],
+    [2023,0],
+    [2023,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 5655,
+    "name": "Wes Anderson"
+   },
+   "b": {
+    "id": 98103,
+    "name": "Richard Ayoade"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [2023,0],
+    [2023,0],
+    [2025,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 5655,
+    "name": "Wes Anderson"
+   },
+   "b": {
+    "id": 36669,
+    "name": "Rupert Friend"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [2021,0],
+    [2023,0],
+    [2023,0],
+    [2023,0],
+    [2025,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 5655,
+    "name": "Wes Anderson"
+   },
+   "b": {
+    "id": 3455931,
+    "name": "Truman Hanks"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [2023,0],
+    [2023,0],
+    [2025,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 5655,
+    "name": "Wes Anderson"
+   },
+   "b": {
+    "id": 71580,
+    "name": "Benedict Cumberbatch"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [2023,0],
+    [2023,0],
+    [2025,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 5655,
+    "name": "Wes Anderson"
+   },
+   "b": {
+    "id": 76788,
+    "name": "Dev Patel"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [2023,0],
+    [2023,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 5655,
+    "name": "Wes Anderson"
+   },
+   "b": {
+    "id": 2282,
+    "name": "Ben Kingsley"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [2023,0],
+    [2023,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 5655,
+    "name": "Wes Anderson"
+   },
+   "b": {
+    "id": 31,
+    "name": "Tom Hanks"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [2023,0],
+    [2025,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 5655,
+    "name": "Wes Anderson"
+   },
+   "b": {
+    "id": 2954,
+    "name": "Jeffrey Wright"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [2021,0],
+    [2023,0],
+    [2025,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 5655,
+    "name": "Wes Anderson"
+   },
+   "b": {
+    "id": 15250,
+    "name": "Hope Davis"
+   },
+   "roles": [
+    "Director",
+    "Actress"
+   ],
+   "films": [
+    [2023,0],
+    [2025,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 5655,
+    "name": "Wes Anderson"
+   },
+   "b": {
+    "id": 1121,
+    "name": "Benicio del Toro"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [2021,0],
+    [2025,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 7467,
+    "name": "David Fincher"
+   },
+   "b": {
+    "id": 287,
+    "name": "Brad Pitt"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [1995,0],
+    [1999,0],
+    [2008,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 7467,
+    "name": "David Fincher"
+   },
+   "b": {
+    "id": 7497,
+    "name": "Holt McCallany"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [1992,8091],
+    [1999,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 1223,
+    "name": "Joel Coen"
+   },
+   "b": {
+    "id": 1241,
+    "name": "John Turturro"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [1990,0],
+    [1991,0],
+    [1998,0],
+    [2000,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 1223,
+    "name": "Joel Coen"
+   },
+   "b": {
+    "id": 884,
+    "name": "Steve Buscemi"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [1990,0],
+    [1991,0],
+    [1994,0],
+    [1996,0],
+    [1998,0],
+    [2006,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 1223,
+    "name": "Joel Coen"
+   },
+   "b": {
+    "id": 7623,
+    "name": "Sam Raimi"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [1985,0],
+    [1990,0],
+    [1990,45154],
+    [1994,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 1223,
+    "name": "Joel Coen"
+   },
+   "b": {
+    "id": 3910,
+    "name": "Frances McDormand"
+   },
+   "roles": [
+    "Director",
+    "Actress"
+   ],
+   "films": [
+    [1985,0],
+    [1987,0],
+    [1990,0],
+    [1991,0],
+    [1996,0],
+    [2001,0],
+    [2008,0],
+    [2016,0],
+    [2021,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 7623,
+    "name": "Sam Raimi"
+   },
+   "b": {
+    "id": 18999,
+    "name": "J.K. Simmons"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [1999,0],
+    [2000,0],
+    [2002,556],
+    [2004,556],
+    [2007,556]
+   ]
+  },
+  {
+   "a": {
+    "id": 7623,
+    "name": "Sam Raimi"
+   },
+   "b": {
+    "id": 11357,
+    "name": "Bruce Campbell"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [1979,0],
+    [1983,1960],
+    [1985,0],
+    [1987,1960],
+    [1990,45154],
+    [1992,1960],
+    [1995,0],
+    [2002,556],
+    [2004,556],
+    [2007,556],
+    [2013,0],
+    [2022,618529]
+   ]
+  },
+  {
+   "a": {
+    "id": 7623,
+    "name": "Sam Raimi"
+   },
+   "b": {
+    "id": 531,
+    "name": "Danny Elfman"
+   },
+   "roles": [
+    "Director",
+    "Composer"
+   ],
+   "films": [
+    [1990,45154],
+    [1998,0],
+    [2000,0],
+    [2002,556],
+    [2004,556],
+    [2013,0],
+    [2022,618529],
+    [2026,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 1223,
+    "name": "Joel Coen"
+   },
+   "b": {
+    "id": 1230,
+    "name": "John Goodman"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [1987,0],
+    [1991,0],
+    [1994,0],
+    [1998,0],
+    [2000,0],
+    [2013,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 7623,
+    "name": "Sam Raimi"
+   },
+   "b": {
+    "id": 53714,
+    "name": "Rachel McAdams"
+   },
+   "roles": [
+    "Director",
+    "Actress"
+   ],
+   "films": [
+    [2022,618529],
+    [2026,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 510,
+    "name": "Tim Burton"
+   },
+   "b": {
+    "id": 531,
+    "name": "Danny Elfman"
+   },
+   "roles": [
+    "Director",
+    "Composer"
+   ],
+   "films": [
+    [1985,179244],
+    [1988,945475],
+    [1989,120794],
+    [1990,0],
+    [1992,120794],
+    [1996,0],
+    [1999,0],
+    [2001,0],
+    [2003,0],
+    [2005,0],
+    [2005,0],
+    [2010,261307],
+    [2012,0],
+    [2012,0],
+    [2014,0],
+    [2019,0],
+    [2024,945475]
+   ]
+  },
+  {
+   "a": {
+    "id": 510,
+    "name": "Tim Burton"
+   },
+   "b": {
+    "id": 10912,
+    "name": "Eva Green"
+   },
+   "roles": [
+    "Director",
+    "Actress"
+   ],
+   "films": [
+    [2012,0],
+    [2016,0],
+    [2019,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 518,
+    "name": "Danny DeVito"
+   },
+   "b": {
+    "id": 510,
+    "name": "Tim Burton"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [1992,0],
+    [1992,120794],
+    [1996,0],
+    [2003,0],
+    [2019,0],
+    [2024,945475]
+   ]
+  },
+  {
+   "a": {
+    "id": 510,
+    "name": "Tim Burton"
+   },
+   "b": {
+    "id": 2232,
+    "name": "Michael Keaton"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [1988,945475],
+    [1989,120794],
+    [1992,120794],
+    [2019,0],
+    [2024,945475]
+   ]
+  },
+  {
+   "a": {
+    "id": 510,
+    "name": "Tim Burton"
+   },
+   "b": {
+    "id": 85,
+    "name": "Johnny Depp"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [1990,0],
+    [1994,0],
+    [1999,0],
+    [2005,0],
+    [2005,0],
+    [2007,0],
+    [2010,261307],
+    [2012,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 510,
+    "name": "Tim Burton"
+   },
+   "b": {
+    "id": 1283,
+    "name": "Helena Bonham Carter"
+   },
+   "roles": [
+    "Director",
+    "Actress"
+   ],
+   "films": [
+    [2001,0],
+    [2003,0],
+    [2005,0],
+    [2005,0],
+    [2007,0],
+    [2010,261307],
+    [2012,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 956,
+    "name": "Guy Ritchie"
+   },
+   "b": {
+    "id": 2983,
+    "name": "Mark Strong"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [2005,0],
+    [2008,0],
+    [2009,102322]
+   ]
+  },
+  {
+   "a": {
+    "id": 956,
+    "name": "Guy Ritchie"
+   },
+   "b": {
+    "id": 1665,
+    "name": "Eddie Marsan"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [2009,102322],
+    [2011,102322],
+    [2020,0],
+    [2021,0],
+    [2023,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 956,
+    "name": "Guy Ritchie"
+   },
+   "b": {
+    "id": 1222992,
+    "name": "Eiza González"
+   },
+   "roles": [
+    "Director",
+    "Actress"
+   ],
+   "films": [
+    [2024,0],
+    [2025,0],
+    [2026,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 956,
+    "name": "Guy Ritchie"
+   },
+   "b": {
+    "id": 10964,
+    "name": "Laz Alonso"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [2021,0],
+    [2025,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 956,
+    "name": "Guy Ritchie"
+   },
+   "b": {
+    "id": 2130,
+    "name": "Cary Elwes"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [2023,0],
+    [2024,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 956,
+    "name": "Guy Ritchie"
+   },
+   "b": {
+    "id": 73968,
+    "name": "Henry Cavill"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [2015,0],
+    [2024,0],
+    [2026,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 956,
+    "name": "Guy Ritchie"
+   },
+   "b": {
+    "id": 131,
+    "name": "Jake Gyllenhaal"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [2023,0],
+    [2026,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 5602,
+    "name": "David Lynch"
+   },
+   "b": {
+    "id": 6677,
+    "name": "Kyle MacLachlan"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [1984,0],
+    [1986,0],
+    [1989,0],
+    [1992,0],
+    [2014,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 5602,
+    "name": "David Lynch"
+   },
+   "b": {
+    "id": 5048,
+    "name": "Harry Dean Stanton"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [1988,0],
+    [1990,0],
+    [1992,0],
+    [1999,0],
+    [2006,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 5602,
+    "name": "David Lynch"
+   },
+   "b": {
+    "id": 3489,
+    "name": "Naomi Watts"
+   },
+   "roles": [
+    "Director",
+    "Actress"
+   ],
+   "films": [
+    [2001,0],
+    [2002,0],
+    [2006,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 5602,
+    "name": "David Lynch"
+   },
+   "b": {
+    "id": 15007,
+    "name": "Laura Harring"
+   },
+   "roles": [
+    "Director",
+    "Actress"
+   ],
+   "films": [
+    [2001,0],
+    [2002,0],
+    [2006,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 55934,
+    "name": "Taika Waititi"
+   },
+   "b": {
+    "id": 74568,
+    "name": "Chris Hemsworth"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [2016,729425],
+    [2017,131296],
+    [2017,729425],
+    [2018,729425],
+    [2022,131296]
+   ]
+  },
+  {
+   "a": {
+    "id": 55934,
+    "name": "Taika Waititi"
+   },
+   "b": {
+    "id": 216986,
+    "name": "Luke Hemsworth"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [2017,131296],
+    [2022,131296],
+    [2023,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 55934,
+    "name": "Taika Waititi"
+   },
+   "b": {
+    "id": 15347,
+    "name": "Michael Giacchino"
+   },
+   "roles": [
+    "Director",
+    "Composer"
+   ],
+   "films": [
+    [2019,0],
+    [2022,131296],
+    [2023,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 19272,
+    "name": "Joe Russo"
+   },
+   "b": {
+    "id": 2231,
+    "name": "Samuel L. Jackson"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [2014,131295],
+    [2018,86311],
+    [2019,86311]
+   ]
+  },
+  {
+   "a": {
+    "id": 19271,
+    "name": "Anthony Russo"
+   },
+   "b": {
+    "id": 2231,
+    "name": "Samuel L. Jackson"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [2014,131295],
+    [2018,86311],
+    [2019,86311]
+   ]
+  },
+  {
+   "a": {
+    "id": 1152,
+    "name": "Oliver Stone"
+   },
+   "b": {
+    "id": 5293,
+    "name": "Willem Dafoe"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [1986,0],
+    [1989,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 1152,
+    "name": "Oliver Stone"
+   },
+   "b": {
+    "id": 13022,
+    "name": "Tom Berenger"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [1986,0],
+    [1989,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 1152,
+    "name": "Oliver Stone"
+   },
+   "b": {
+    "id": 11885,
+    "name": "John C. McGinley"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [1986,0],
+    [1987,52783],
+    [1988,0],
+    [1989,0],
+    [1995,0],
+    [1999,0],
+    [2006,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 1150,
+    "name": "Brian De Palma"
+   },
+   "b": {
+    "id": 1466,
+    "name": "Charles Durning"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [1970,838244],
+    [1973,0],
+    [1978,0],
+    [1983,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 11505,
+    "name": "John Hughes"
+   },
+   "b": {
+    "id": 8499,
+    "name": "William Windom"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [1987,0],
+    [1988,0],
+    [1989,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 11505,
+    "name": "John Hughes"
+   },
+   "b": {
+    "id": 7180,
+    "name": "John Candy"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [1987,0],
+    [1988,0],
+    [1989,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 136495,
+    "name": "Damien Chazelle"
+   },
+   "b": {
+    "id": 18999,
+    "name": "J.K. Simmons"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [2013,0],
+    [2014,0],
+    [2016,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 122423,
+    "name": "Yorgos Lanthimos"
+   },
+   "b": {
+    "id": 54693,
+    "name": "Emma Stone"
+   },
+   "roles": [
+    "Director",
+    "Actress"
+   ],
+   "films": [
+    [2018,0],
+    [2023,0],
+    [2024,0],
+    [2025,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 122423,
+    "name": "Yorgos Lanthimos"
+   },
+   "b": {
+    "id": 88124,
+    "name": "Jesse Plemons"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [2024,0],
+    [2025,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 122423,
+    "name": "Yorgos Lanthimos"
+   },
+   "b": {
+    "id": 5293,
+    "name": "Willem Dafoe"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [2023,0],
+    [2024,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 122423,
+    "name": "Yorgos Lanthimos"
+   },
+   "b": {
+    "id": 1392137,
+    "name": "Margaret Qualley"
+   },
+   "roles": [
+    "Director",
+    "Actress"
+   ],
+   "films": [
+    [2023,0],
+    [2024,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 17698,
+    "name": "Nancy Meyers"
+   },
+   "b": {
+    "id": 947,
+    "name": "Hans Zimmer"
+   },
+   "roles": [
+    "Director",
+    "Composer"
+   ],
+   "films": [
+    [2003,0],
+    [2006,0],
+    [2009,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 1223,
+    "name": "Joel Coen"
+   },
+   "b": {
+    "id": 17401,
+    "name": "Stephen Root"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [2000,0],
+    [2004,0],
+    [2007,0],
+    [2018,0],
+    [2021,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 10965,
+    "name": "Chris Columbus"
+   },
+   "b": {
+    "id": 491,
+    "name": "John Williams"
+   },
+   "roles": [
+    "Director",
+    "Composer"
+   ],
+   "films": [
+    [1990,9888],
+    [1992,9888],
+    [1998,0],
+    [2001,1241],
+    [2002,1241]
+   ]
+  },
+  {
+   "a": {
+    "id": 1152,
+    "name": "Oliver Stone"
+   },
+   "b": {
+    "id": 2176,
+    "name": "Tommy Lee Jones"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [1991,0],
+    [1993,0],
+    [1994,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 1152,
+    "name": "Oliver Stone"
+   },
+   "b": {
+    "id": 4512,
+    "name": "James Woods"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [1986,0],
+    [1995,0],
+    [1999,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 1150,
+    "name": "Brian De Palma"
+   },
+   "b": {
+    "id": 27563,
+    "name": "Amy Irving"
+   },
+   "roles": [
+    "Director",
+    "Actress"
+   ],
+   "films": [
+    [1976,257053],
+    [1978,0],
+    [1989,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 86270,
+    "name": "Joseph Kosinski"
+   },
+   "b": {
+    "id": 947,
+    "name": "Hans Zimmer"
+   },
+   "roles": [
+    "Director",
+    "Composer"
+   ],
+   "films": [
+    [2022,531330],
+    [2025,1633433]
+   ]
+  },
+  {
+   "a": {
+    "id": 1223,
+    "name": "Joel Coen"
+   },
+   "b": {
+    "id": 1461,
+    "name": "George Clooney"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [2000,0],
+    [2003,0],
+    [2008,0],
+    [2016,0],
+    [2017,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 1223,
+    "name": "Joel Coen"
+   },
+   "b": {
+    "id": 28633,
+    "name": "Richard Jenkins"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [2001,0],
+    [2003,0],
+    [2008,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 1150,
+    "name": "Brian De Palma"
+   },
+   "b": {
+    "id": 2518,
+    "name": "Gregg Henry"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [1983,0],
+    [1984,0],
+    [1989,0],
+    [1992,0],
+    [2002,0],
+    [2006,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 11770,
+    "name": "John Carpenter"
+   },
+   "b": {
+    "id": 6856,
+    "name": "Kurt Russell"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [1979,0],
+    [1981,115838],
+    [1982,479888],
+    [1986,0],
+    [1996,115838]
+   ]
+  },
+  {
+   "a": {
+    "id": 11770,
+    "name": "John Carpenter"
+   },
+   "b": {
+    "id": 11782,
+    "name": "Adrienne Barbeau"
+   },
+   "roles": [
+    "Director",
+    "Actress"
+   ],
+   "films": [
+    [1978,0],
+    [1980,0],
+    [1981,115838],
+    [1982,479888]
+   ]
+  },
+  {
+   "a": {
+    "id": 5026,
+    "name": "Akira Kurosawa"
+   },
+   "b": {
+    "id": 7450,
+    "name": "Toshirō Mifune"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [1948,0],
+    [1949,0],
+    [1949,0],
+    [1950,0],
+    [1950,0],
+    [1951,0],
+    [1954,0],
+    [1955,0],
+    [1957,0],
+    [1957,0],
+    [1958,0],
+    [1960,0],
+    [1961,627389],
+    [1962,627389],
+    [1963,0],
+    [1965,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 5026,
+    "name": "Akira Kurosawa"
+   },
+   "b": {
+    "id": 7453,
+    "name": "Takashi Shimura"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [1943,457550],
+    [1944,0],
+    [1946,0],
+    [1948,0],
+    [1949,0],
+    [1949,0],
+    [1950,0],
+    [1950,0],
+    [1951,0],
+    [1952,0],
+    [1952,0],
+    [1954,0],
+    [1955,0],
+    [1957,0],
+    [1958,0],
+    [1960,0],
+    [1961,627389],
+    [1962,627389],
+    [1963,0],
+    [1965,0],
+    [1980,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 5026,
+    "name": "Akira Kurosawa"
+   },
+   "b": {
+    "id": 106165,
+    "name": "Eijirō Tōno"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [1949,0],
+    [1954,0],
+    [1955,0],
+    [1957,0],
+    [1961,627389],
+    [1963,0],
+    [1965,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 5026,
+    "name": "Akira Kurosawa"
+   },
+   "b": {
+    "id": 70131,
+    "name": "Tatsuya Nakadai"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [1954,0],
+    [1961,627389],
+    [1962,627389],
+    [1963,0],
+    [1980,0],
+    [1985,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 5026,
+    "name": "Akira Kurosawa"
+   },
+   "b": {
+    "id": 25462,
+    "name": "Kō Nishimura"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [1960,0],
+    [1961,627389],
+    [1963,0],
+    [1965,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 5026,
+    "name": "Akira Kurosawa"
+   },
+   "b": {
+    "id": 99247,
+    "name": "Kunie Tanaka"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [1960,0],
+    [1962,627389],
+    [1970,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 6648,
+    "name": "Ingmar Bergman"
+   },
+   "b": {
+    "id": 8742,
+    "name": "Ingrid Thulin"
+   },
+   "roles": [
+    "Director",
+    "Actress"
+   ],
+   "films": [
+    [1957,0],
+    [1958,0],
+    [1958,0],
+    [1963,0],
+    [1963,0],
+    [1968,0],
+    [1969,0],
+    [1972,0],
+    [1984,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 6648,
+    "name": "Ingmar Bergman"
+   },
+   "b": {
+    "id": 2201,
+    "name": "Max von Sydow"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [1957,0],
+    [1957,0],
+    [1958,0],
+    [1958,0],
+    [1960,0],
+    [1961,0],
+    [1963,0],
+    [1968,0],
+    [1968,0],
+    [1969,0],
+    [1971,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 14639,
+    "name": "Mel Brooks"
+   },
+   "b": {
+    "id": 62590,
+    "name": "Jack Riley"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [1976,0],
+    [1977,0],
+    [1981,0],
+    [1987,1497153]
+   ]
+  },
+  {
+   "a": {
+    "id": 6593,
+    "name": "John Huston"
+   },
+   "b": {
+    "id": 3636,
+    "name": "Paul Newman"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [1972,0],
+    [1973,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 14639,
+    "name": "Mel Brooks"
+   },
+   "b": {
+    "id": 29803,
+    "name": "Madeline Kahn"
+   },
+   "roles": [
+    "Director",
+    "Actress"
+   ],
+   "films": [
+    [1974,0],
+    [1974,0],
+    [1977,0],
+    [1981,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 14639,
+    "name": "Mel Brooks"
+   },
+   "b": {
+    "id": 9599,
+    "name": "Cloris Leachman"
+   },
+   "roles": [
+    "Director",
+    "Actress"
+   ],
+   "films": [
+    [1974,0],
+    [1977,0],
+    [1981,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 2226,
+    "name": "Sydney Pollack"
+   },
+   "b": {
+    "id": 6905,
+    "name": "Bruce Dern"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [1969,0],
+    [1969,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 11147,
+    "name": "John Cassavetes"
+   },
+   "b": {
+    "id": 2314,
+    "name": "Peter Falk"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [1970,0],
+    [1974,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 11147,
+    "name": "John Cassavetes"
+   },
+   "b": {
+    "id": 4800,
+    "name": "Gena Rowlands"
+   },
+   "roles": [
+    "Director",
+    "Actress"
+   ],
+   "films": [
+    [1960,0],
+    [1963,0],
+    [1968,0],
+    [1970,0],
+    [1971,0],
+    [1974,0],
+    [1977,0],
+    [1980,0],
+    [1984,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 10943,
+    "name": "Francis Lawrence"
+   },
+   "b": {
+    "id": 57755,
+    "name": "Woody Harrelson"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [2013,131635],
+    [2014,131635],
+    [2015,131635],
+    [2026,1701563]
+   ]
+  },
+  {
+   "a": {
+    "id": 1333,
+    "name": "Andy Serkis"
+   },
+   "b": {
+    "id": 57755,
+    "name": "Woody Harrelson"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [2021,558216],
+    [2026,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 11505,
+    "name": "John Hughes"
+   },
+   "b": {
+    "id": 1904,
+    "name": "Anthony Michael Hall"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [1984,0],
+    [1985,0],
+    [1985,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 11505,
+    "name": "John Hughes"
+   },
+   "b": {
+    "id": 55554,
+    "name": "John Kapelos"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [1984,0],
+    [1985,0],
+    [1985,0]
+   ]
+  },
+  {
+   "a": {
+    "id": 3026,
+    "name": "Rob Reiner"
+   },
+   "b": {
+    "id": 7904,
+    "name": "Billy Crystal"
+   },
+   "roles": [
+    "Director",
+    "Actor"
+   ],
+   "films": [
+    [1984,975227],
+    [1987,0],
+    [1989,0]
+   ]
+  }
+ ]
 }

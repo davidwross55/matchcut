@@ -179,13 +179,14 @@ export function pickLanes(kind, credits, rootId) {
  *   false: the earlier rule, the pool by TMDB popularity.
  * Returns at most castExpanded people.
  */
-export function orderCoStars(pool, togetherOf, minTogether = 2) {
+export function orderCoStars(pool, togetherOf, minTogether = 2, distinctOf = () => 0) {
   const list = (pool || []).map((p, i) => ({ ...p, billing: p.billing ?? i })); // mock data has no billing field
   if (!RULES.coStarsConnectionsFirst) return list.sort((a, b) => (b.popularity || 0) - (a.popularity || 0)).slice(0, RULES.castExpanded);
   if (!list.length) return [];
   const [lead, ...rest] = list.sort((a, b) => a.billing - b.billing);
   const n = (p) => togetherOf(p.id) || 0;
-  const linked = rest.filter((p) => n(p) >= minTogether).sort((a, b) => n(b) - n(a) || a.billing - b.billing);
+  const d = (p) => (RULES.dampenSequelTies ? distinctOf(p.id) || 0 : 0); // sequel-tie damping (compareConnections)
+  const linked = rest.filter((p) => n(p) >= minTogether).sort((a, b) => n(b) - n(a) || d(b) - d(a) || a.billing - b.billing);
   const others = rest.filter((p) => n(p) < minTogether);
   return [lead, ...linked, ...others].slice(0, RULES.castExpanded);
 }
@@ -304,6 +305,60 @@ export function projectsWith(profile, pid, vis, keep) {
 }
 
 /*
+ * Ranking "projects together" (one place, used by the drawer stepper, the co-stars lane and the homepage table).
+ * Primary: projects together (sequels count, a series once). Tie-break 1 (RULES.dampenSequelTies): distinct
+ * franchise units, descending: a TMDB collection counts once however many of its films are shared, a standalone
+ * film counts as its own unit, so 4 films across 4 projects outrank 4 films of one franchise. Then the most
+ * recent shared year, then name. Displayed counts never change; this only orders.
+ * Items: { projects, distinct, last, name }.
+ */
+export function compareConnections(a, b) {
+  return (
+    b.projects - a.projects ||
+    (RULES.dampenSequelTies ? (b.distinct || 0) - (a.distinct || 0) : 0) ||
+    (b.last || 0) - (a.last || 0) ||
+    String(a.name || '').localeCompare(String(b.name || ''))
+  );
+}
+
+/* Distinct franchise units among project groups (see compareConnections). */
+export const distinctUnits = (groups) => new Set(groups.map((g) => (g.collection ? 'c' + g.collection.id : g.key))).size;
+
+/*
+ * Top connections windows: All time, Latest (the last RULES.latestYears calendar years, this year included), and
+ * decades. Captions follow the header copy.
+ */
+export function connectionWindows(currentYear) {
+  const wins = [
+    { id: 'all', label: 'All time', from: -Infinity, to: Infinity, caption: 'Most projects together · well-known names only' },
+    { id: 'latest', label: 'Latest', from: currentYear - RULES.latestYears + 1, to: currentYear, caption: 'Most projects together in the last ' + RULES.latestYears + ' years · well-known names only' },
+  ];
+  for (let d = Math.floor(currentYear / 10) * 10; d >= 1960; d -= 10) {
+    wins.push({ id: d + 's', label: d + 's', from: d, to: d + 9, caption: 'Most projects together in the ' + d + 's · well-known names only' });
+  }
+  return wins;
+}
+
+/*
+ * Rank pairs inside a window. pairs: [{ a, b, roles, films: [[year, collectionId or 0], …] }].
+ * Counts only films released in the window; a pair needs at least `min` of them. Years = first/last in-window year.
+ */
+export function rankWindow(pairs, win, { min = 2, limit = Infinity } = {}) {
+  return pairs
+    .map((p) => {
+      const inside = p.films.filter(([y]) => y >= win.from && y <= win.to);
+      if (inside.length < min) return null;
+      const ys = inside.map(([y]) => y);
+      const units = new Set(inside.map(([, c], i) => (c ? 'c' + c : 'f' + i)));
+      return { ...p, projects: inside.length, distinct: units.size, first: Math.min(...ys), last: Math.max(...ys), name: p.a.name + ' ' + p.b.name };
+    })
+    .filter(Boolean)
+    .sort(compareConnections)
+    .slice(0, limit)
+    .map((p, i) => ({ ...p, rank: i + 1 }));
+}
+
+/*
  * Every repeat collaborator of the root among visible works (min projects together, default 2 = the ring),
  * ranked by projects together desc, then most recent shared year desc, then name. Drives the drawer stepper.
  */
@@ -313,9 +368,9 @@ export function rankedConnections(profile, vis, min = 2) {
     if (pid === profile.id || apps.length < min) return;
     const groups = projectsWith(profile, pid, vis);
     if (groups.length < min) return;
-    out.push({ id: pid, name: (profile.people.get(pid) || {}).name || '', projects: groups.length, last: Math.max(...groups.map((g) => g.last)) });
+    out.push({ id: pid, name: (profile.people.get(pid) || {}).name || '', projects: groups.length, distinct: distinctUnits(groups), last: Math.max(...groups.map((g) => g.last)) });
   });
-  return out.sort((a, b) => b.projects - a.projects || b.last - a.last || a.name.localeCompare(b.name));
+  return out.sort(compareConnections);
 }
 
 /* Roles a strip tile can show, matched against each appearance's credited roles. */

@@ -49,7 +49,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .hnav-tag { color: var(--muted); }
 .home { flex: 1; padding: 36px 32px 56px; }
 .home-title { margin: 0; font-size: min(220px, 15.5vw); line-height: .86; font-weight: 500; letter-spacing: -.065em; white-space: nowrap; }
-.home-row { display: flex; flex-wrap: wrap; gap: 48px; margin-top: 72px; align-items: flex-start; }
+.home-tag { margin: 28px 0 0; max-width: 640px; font-size: 24px; font-weight: 400; line-height: 1.3; letter-spacing: -.01em; color: var(--muted); }
+.home-row { display: flex; flex-wrap: wrap; gap: 48px; margin-top: 56px; align-items: flex-start; }
 .home-search { flex: 1.6 1 560px; min-width: 0; }
 .feat { flex: 1 1 340px; min-width: 0; border-left: 1px solid var(--line); padding-left: 48px; }
 .feat-h { margin: 0; padding-bottom: 12px; border-bottom: 1px solid var(--line); font: 400 10px/1.4 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
@@ -66,7 +67,13 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .topc-head { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 12px; padding: 20px 0; border-bottom: 1px solid var(--line); }
 .topc-head h2 { margin: 0; font-size: 40px; font-weight: 600; letter-spacing: -.04em; }
 .topc-note { font: 10px/1.4 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+.decades { flex-wrap: wrap; padding: 16px 0; border-bottom: 1px solid var(--line); row-gap: 8px; }
 .topc-table { overflow-x: auto; }
+/* 8 rows' worth of height so switching windows never jumps; rows crossfade */
+.topc-rows { min-height: calc(8 * 73px); }
+.topc-rows.swap { animation: dr-swap 150ms ease-out; }
+@media (prefers-reduced-motion: reduce) { .topc-rows.swap { animation: none; } }
+.topc-empty { padding: 28px 0; font: 10px/1.4 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--dim); }
 .topc-row { display: grid; grid-template-columns: 80px minmax(260px, 1fr) 190px 130px 150px; align-items: center; min-height: 72px; border-bottom: 1px solid var(--line); }
 .topc-cols { min-height: 0; padding: 12px 0; font: 10px/1.4 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--dim); }
 .tc-rank { font: 12px/1 var(--mono); color: var(--dim); }

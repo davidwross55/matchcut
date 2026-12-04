@@ -4,6 +4,9 @@
  * credits and writes them to src/topConnections.json.
  */
 
+/* Homepage tagline, between the title and the search. */
+export const TAGLINE = 'Follow the people who keep making movies together.';
+
 /* "Try" quick picks: a mix of seasoned names (vet) and rising ones (rising). */
 export const TRY = [
   { id: 1032, name: 'Martin Scorsese', tier: 'vet' },

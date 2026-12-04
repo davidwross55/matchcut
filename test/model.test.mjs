@@ -324,8 +324,9 @@ console.log('slot and co-star tests passed');
   const vis = new Set(['m1', 'm2', 'm3', 'm4', 'm5']);
   const r = rankedConnections(prof, vis);
   // Ann and Bob tie on 3 projects; Bob's most recent shared year (2020) beats Ann's (2010).
-  // Dee's two franchise films count as two projects (sequels separate) and are more recent than Cy's.
-  assert.deepEqual(r.map((x) => x.name), ['Bob', 'Ann', 'Dee', 'Cy'], 'by projects, then most recent year');
+  // Dee's two franchise films count as two projects (sequels separate), tied with Cy's two; Cy's are two different
+  // projects, so the sequel-tie damping puts Cy first even though Dee's are more recent.
+  assert.deepEqual(r.map((x) => x.name), ['Bob', 'Ann', 'Cy', 'Dee'], 'by projects, then distinct projects, then most recent year');
   assert.deepEqual(r.map((x) => x.projects), [3, 3, 2, 2]);
   RULES.countSequelsSeparately = false;
   assert.deepEqual(rankedConnections(prof, vis).map((x) => x.name), ['Bob', 'Ann', 'Cy'], 'switch off: a franchise counts once');
@@ -355,3 +356,43 @@ console.log('slot and co-star tests passed');
   console.log('co-star order tests passed');
 }
 
+
+/* ---- sequel-tie damping: equal counts, more distinct projects ranks higher ---- */
+{
+  const { rankedConnections, indexProfile: ip, rankWindow, connectionWindows } = await import('../src/model.js');
+  const mk = (id, d, ppl, collection = null) => ({ id, kind: 'film', title: id, d, lanes: { cast: [], dir: [], wri: [], dp: [], mu: [] }, ppl, collection, companies: [] });
+  const P = (id, name) => [id, name, null, 'as X', 2];
+  const saga = { id: 50, name: 'Saga Collection' };
+  // Franchise Fran: 3 films of one saga, the most recent. Spread Sam: 3 unrelated films, older.
+  const prof = ip({ id: 1, name: 'Root', works: [
+    mk('m1', 2001, [P(3, 'Spread Sam')]),
+    mk('m2', 2003, [P(3, 'Spread Sam')]),
+    mk('m3', 2005, [P(3, 'Spread Sam')]),
+    mk('m4', 2018, [P(2, 'Franchise Fran')], saga),
+    mk('m5', 2019, [P(2, 'Franchise Fran')], saga),
+    mk('m6', 2020, [P(2, 'Franchise Fran')], saga),
+  ] });
+  const vis = new Set(prof.works.map((w) => w.id));
+  const r = rankedConnections(prof, vis);
+  assert.deepEqual(r.map((x) => x.name), ['Spread Sam', 'Franchise Fran'], 'three projects beat one franchise of three');
+  assert.deepEqual(r.map((x) => x.projects), [3, 3], 'displayed counts are unchanged');
+  RULES.dampenSequelTies = false;
+  assert.deepEqual(rankedConnections(prof, vis).map((x) => x.name), ['Franchise Fran', 'Spread Sam'], 'switch off: most recent year breaks the tie');
+  RULES.dampenSequelTies = true;
+
+  /* windows: in-window counts, a 2-project minimum, years inside the window */
+  const pairs = [
+    { a: { id: 1, name: 'A' }, b: { id: 2, name: 'B' }, roles: ['Director', 'Actor'], films: [[1994, 0], [1997, 0], [2005, 0]] },
+    { a: { id: 3, name: 'C' }, b: { id: 4, name: 'D' }, roles: ['Director', 'Composer'], films: [[1991, 9], [1992, 9], [1993, 9], [2001, 0]] },
+    { a: { id: 5, name: 'E' }, b: { id: 6, name: 'F' }, roles: ['Director', 'Editor'], films: [[1999, 0], [2010, 0]] },
+  ];
+  const W = Object.fromEntries(connectionWindows(2026).map((w) => [w.id, w]));
+  assert.deepEqual(Object.keys(W).slice(0, 4), ['all', 'latest', '2020s', '2010s']);
+  assert.deepEqual([W.latest.from, W.latest.to], [2022, 2026], 'latest = the last 5 calendar years');
+  const n90 = rankWindow(pairs, W['1990s']);
+  assert.deepEqual(n90.map((p) => p.a.name + p.projects), ['C3', 'A2'], 'counts only films in the window; E has one there and drops out');
+  assert.deepEqual([n90[1].first, n90[1].last], [1994, 1997], 'years inside the window');
+  const all = rankWindow(pairs, W.all);
+  assert.deepEqual(all.map((p) => p.a.name), ['C', 'A', 'E']);
+  console.log('sequel-tie and window tests passed');
+}
