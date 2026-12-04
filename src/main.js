@@ -26,17 +26,42 @@ const go = (id) => {
   location.hash = '#/p/' + encodeURIComponent(id);
 };
 
-/* ---------- search box (shared by landing + header) ---------- */
-function searchBox(compact) {
-  const box = el('div', 'sb' + (compact ? ' compact' : ''));
+const SVG = 'http://www.w3.org/2000/svg';
+/* Magnifier icon, stroke only, decorative. */
+function magnifier(size) {
+  const s = document.createElementNS(SVG, 'svg');
+  s.setAttribute('width', size);
+  s.setAttribute('height', size);
+  s.setAttribute('viewBox', '0 0 24 24');
+  s.setAttribute('fill', 'none');
+  s.setAttribute('stroke', 'currentColor');
+  s.setAttribute('stroke-width', size > 20 ? '1.6' : '2');
+  s.setAttribute('aria-hidden', 'true');
+  s.classList.add('mag');
+  const c = document.createElementNS(SVG, 'circle');
+  c.setAttribute('cx', '11');
+  c.setAttribute('cy', '11');
+  c.setAttribute('r', '7');
+  const p = document.createElementNS(SVG, 'path');
+  p.setAttribute('d', 'M20 20l-4-4');
+  s.append(c, p);
+  return s;
+}
+
+/* ---------- search box: 'big' on the homepage, 'nav' in the profile nav band ---------- */
+function searchBox(variant) {
+  const box = el('div', 'sb sb-' + variant);
+  const field = el('label', 'sf');
   const input = el('input');
   input.type = 'search';
-  input.placeholder = 'Search an actor, director, writer…';
+  input.placeholder = 'Search a name';
   input.autocomplete = 'off';
-  input.setAttribute('aria-label', 'Search people');
+  input.spellcheck = false;
+  input.setAttribute('aria-label', 'Search people by name');
+  field.append(input, magnifier(variant === 'big' ? 30 : 16));
   const list = el('div', 'sl');
   list.hidden = true;
-  box.append(input, list);
+  box.append(field, list);
 
   const run = debounce(async () => {
     const q = input.value.trim();
@@ -92,29 +117,65 @@ function searchBox(compact) {
   return { box, input };
 }
 
+/* TMDB attribution, required by their terms: the official logo plus the notice. */
 function footer() {
-  const f = el('footer', 'ft');
-  f.append(
-    el('span', null, 'This product uses the TMDB API but is not endorsed or certified by TMDB.'),
-    el('span', null, 'Film and TV data © TMDB')
-  );
+  const f = el('footer', 'band ft');
+  const a = el('a', 'ft-logo');
+  a.href = 'https://www.themoviedb.org/';
+  a.rel = 'noopener';
+  a.target = '_blank';
+  const logo = document.createElement('img');
+  logo.src = '/tmdb-logo.svg';
+  logo.alt = 'TMDB';
+  logo.width = 92;
+  logo.height = 12;
+  a.append(logo);
+  f.append(a, el('span', null, 'This product uses the TMDB API but is not endorsed or certified by TMDB.'));
   return f;
 }
 function demoBanner() {
   if (!DEMO) return null;
-  return el('div', 'demo', 'Demo mode — showing sample data for two people. Add VITE_TMDB_TOKEN to .env to search everyone.');
+  return el('div', 'band demo', 'Demo mode: sample data for two people. Add VITE_TMDB_TOKEN to .env to search everyone.');
 }
+/* Page shell: 48px outer padding, a 1px frame left and right, full-bleed bands inside. */
+function shell() {
+  const frame = el('div', 'frame');
+  const page = el('div', 'page');
+  page.append(frame);
+  app.replaceChildren(page);
+  const b = demoBanner();
+  if (b) frame.append(b);
+  return frame;
+}
+
+/* Sample editorial picks for the homepage. Ids were looked up with TMDB /search/person. */
+const FEATURED = [
+  { a: ['Robert Pattinson', 11288], b: ['Christopher Nolan', 525], note: 'Tenet · 2020' },
+  { a: ['Jason Schwartzman', 17881], b: ['Wes Anderson', 5655], note: 'Since Rushmore · 1998' },
+  { a: ['Martin Scorsese', 1032], b: ['Thelma Schoonmaker', 3661], note: 'Director and editor' },
+];
 
 /* ---------- landing ---------- */
 function landing() {
   state.token++;
-  app.replaceChildren();
-  const w = el('main', 'land');
-  const b = demoBanner();
-  if (b) app.append(b);
-  w.append(el('h1', 'brand', APP_NAME), el('p', 'tag', 'Follow a career, film by film. See who they worked with, and who connects one person to another.'));
-  const { box, input } = searchBox(false);
-  w.append(box);
+  const frame = shell();
+
+  const nav = el('nav', 'band hnav');
+  nav.setAttribute('aria-label', 'Site');
+  const links = el('div', 'hnav-links');
+  const sLink = el('a', 'on', 'Search');
+  sLink.href = '#/';
+  const fLink = el('a', null, 'Featured');
+  fLink.href = '#/';
+  links.append(sLink, fLink);
+  nav.append(links, el('span', 'hnav-tag', 'Film credits, connected'));
+
+  const main = el('main', 'band home');
+  main.append(el('h1', 'home-title', APP_NAME));
+  const row = el('div', 'home-row');
+
+  const left = el('div', 'home-search');
+  const { box, input } = searchBox('big');
   const q = el('div', 'quick');
   q.append(el('span', 'ql', 'Try'));
   ['Robert Pattinson', 'Elizabeth Debicki', 'Greta Gerwig', 'Roger Deakins'].forEach((n) => {
@@ -127,8 +188,39 @@ function landing() {
     };
     q.append(bt);
   });
-  w.append(q);
-  app.append(w, footer());
+  left.append(box, q);
+
+  const feat = el('section', 'feat');
+  feat.id = 'featured';
+  feat.setAttribute('aria-labelledby', 'feat-h');
+  const fh = el('h2', 'feat-h', 'Featured connections');
+  fh.id = 'feat-h';
+  feat.append(fh);
+  const who = ([name, id]) => {
+    const a = el('a', null, name);
+    a.href = '#/p/' + id;
+    return a;
+  };
+  FEATURED.forEach((p) => {
+    const r = el('div', 'feat-row');
+    const pair = el('div', 'feat-pair');
+    pair.append(who(p.a), ' ', el('span', 'x', '×'), ' ', who(p.b));
+    r.append(pair, el('div', 'feat-note', p.note));
+    feat.append(r);
+  });
+  row.append(left, feat);
+  main.append(row);
+
+  sLink.onclick = (e) => {
+    e.preventDefault();
+    input.focus();
+  };
+  fLink.onclick = (e) => {
+    e.preventDefault();
+    feat.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
+  frame.append(nav, main, footer());
   input.focus();
 }
 
@@ -143,7 +235,7 @@ async function profilePage(id) {
   const home = el('a', 'logo', APP_NAME);
   home.href = '#/';
   home.onclick = () => (state.trail = []);
-  const { box } = searchBox(true);
+  const { box } = searchBox('nav');
   head.append(home, box);
   app.append(head);
 
